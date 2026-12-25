@@ -12,7 +12,7 @@ img{display:block;width:100%;height:auto}
 .btn:hover{background:#ffd976}
 .btn.quiet{background:none;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
 .go{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center}
-footer{padding:2.5rem 0 3rem;font-size:1.05rem}
+footer.wrap{padding-top:2.5rem;padding-bottom:3rem;font-size:1.05rem}
 footer p{max-width:44rem}
 
 /* hub: a road with one sign for every game */
@@ -35,7 +35,7 @@ footer p{max-width:44rem}
 .blank{display:flex;flex-wrap:wrap;gap:1rem}
 .blank span{border:3px dashed #7f95a5;border-radius:10px;padding:.5rem 1.4rem;font-size:2.2rem;font-weight:700;color:#b9c8d3}
 .later p{margin-bottom:1rem}
-@media(max-width:760px){.road::before{width:2rem}.road ol{padding-left:1.8rem}.game{grid-template-columns:1fr}}
+@media(max-width:760px){.road::before{width:2rem}.road ol{padding-left:2.8rem}.game{grid-template-columns:1fr}}
 
 /* game pages */
 .back{display:inline-block;padding:1rem 0;font-weight:700}
