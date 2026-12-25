@@ -1,0 +1,49 @@
+// The rolling event calendar: seven real days ahead, three featured events a day, one theme per weekday.
+// The themes come from the entry (calendar.js in its folder).
+import { rng } from '../core/math.js';
+
+/** Used by entries that do not bring a calendar of their own. */
+const PLAIN = {
+  slots: ['Morning', 'Midday', 'Night'],
+  days: [{ name: 'Open day', note: 'A bit of everything.', hours: [9, 13, 20.5] }],
+};
+export const dayKey = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const addDays = (d, n) => {
+  const o = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+  o.setDate(o.getDate() + n);
+  return o;
+};
+/** Featured events for one date. The same date always gives the same card, on every computer. */
+export function dayCard({ events, calendar = PLAIN }, date) {
+  const key = dayKey(date),
+    R = rng('mediodia-' + key),
+    T = calendar.days[date.getDay() % calendar.days.length];
+  const pool = events.filter((e) => e.tier < 4 && (!T.pick || T.pick(e)));
+  const rest = events.filter((e) => e.tier < 4 && !pool.includes(e));
+  const chosen = [];
+  const take = (list, ok) => {
+    const l = list.filter((e) => !chosen.includes(e) && ok(e));
+    if (l.length) chosen.push(R.pick(l));
+  };
+  take(pool, (e) => e.tier === 1);
+  if (!chosen.length) take(rest, (e) => e.tier === 1);
+  take(pool, () => true);
+  take(pool, () => true);
+  while (chosen.length < 3) take(rest, () => true);
+  return {
+    key,
+    date,
+    theme: T,
+    slots: chosen.map((e, i) => {
+      const wx = T.weather ? R.pick(T.weather) : R() < 0.2 ? R.pick(['rain', 'dust', 'fog']) : e.weather || 'clear';
+      return { event: e, slot: calendar.slots[i], bonus: [1.5, 1.75, 2][i], hour: T.hours[i], weather: wx, id: `${key}:${e.id}` };
+    }),
+  };
+}
+export const week = (entry, from = new Date(), n = 7) => Array.from({ length: n }, (_, i) => dayCard(entry, addDays(from, i)));
+export const msToMidnight = (now = new Date()) => {
+  const t = new Date(now);
+  t.setHours(24, 0, 0, 0);
+  return t - now;
+};
