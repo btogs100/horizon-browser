@@ -5,7 +5,7 @@ Open-world racing games that run in the browser. The hub page is at https://btog
 | Game | Set in | Status | Page |
 | --- | --- | --- | --- |
 | Torta Horizon .5 | Costa Sombra, a made-up corner of Mexico | Playable | `torta-horizon/` |
-| Pizza Horizon .1 | Colorado, USA | Being planned | `pizza-horizon/` |
+| Pizza Horizon .1 | Timber County, a made-up corner of Colorado | Playable | `pizza-horizon/` |
 | .2, .3, .4, .6 | | Coming | |
 
 ## Layout
@@ -18,6 +18,6 @@ Open-world racing games that run in the browser. The hub page is at https://btog
 
 The site is plain HTML without a build step. GitHub Pages serves it from the root of `main`.
 
-To put a new version of Torta Horizon online, run `npm install && npm run build:single` in `source/torta-horizon` and copy `dist-single/index.html` to `torta-horizon/play/index.html`.
+To put a new version of a game online, run `npm install && npm run build:single` in its folder under `source/` and copy `dist-single/index.html` to `<game>/play/index.html`.
 
 These are original parody games, not connected to or endorsed by any existing racing series.

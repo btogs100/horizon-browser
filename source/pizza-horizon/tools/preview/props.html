@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Prop sheet</title>
+<style>
+  html,
+  body {
+    margin: 0;
+    background: #9fb7c4;
+  }
+  canvas {
+    display: block;
+  }
+</style>
+<canvas id="c"></canvas>
+<script type="module">
+  // Contact sheet of the props of an entry. ?ids=a,b&cols=5&w=1500&h=900&az=30&lod=0
+  import * as THREE from 'three';
+  import { loadModels } from '/src/render/models.js';
+  const q = new URLSearchParams(location.search),
+    W = +(q.get('w') || 1500),
+    H = +(q.get('h') || 900);
+  const M = await loadModels(`/src/series/${q.get('entry') || 'timber-county'}/assets/props.glb`);
+  const lod = q.get('lod') || '0';
+  const ids = q.get('ids') ? q.get('ids').split(',') : [...new Set([...M.keys()].map((k) => k.slice(0, k.lastIndexOf('_'))))];
+  const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+  r.setSize(W, H);
+  r.setScissorTest(true);
+  r.autoClear = false;
+  const cols = +(q.get('cols') || 6),
+    rows = Math.ceil(ids.length / cols),
+    cw = W / cols,
+    ch = H / rows;
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  mat.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 aRM; varying vec2 vRM;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM = aRM;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vRM;')
+      .replace('#include <color_fragment>', 'diffuseColor.rgb *= vColor.rgb * vColor.rgb * (.35 + .65 * vColor.a);')
+      .replace('#include <emissivemap_fragment>', 'if (vRM.y < -.4) totalEmissiveRadiance += diffuseColor.rgb * .8;');
+  };
+  const sc = new THREE.Scene();
+  sc.background = new THREE.Color('#a9c0cc');
+  sc.add(new THREE.HemisphereLight('#cfe2f2', '#8a7a60', 2.2));
+  const sun = new THREE.DirectionalLight('#fff2d8', 3);
+  sun.position.set(4, 6, 7);
+  sc.add(sun);
+  const me = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+  sc.add(me);
+  const az = (+(q.get('az') || 28) * Math.PI) / 180,
+    el = (+(q.get('el') || 14) * Math.PI) / 180;
+  const cam = new THREE.PerspectiveCamera(26, cw / ch, 0.1, 900);
+  ids.forEach((id, i) => {
+    const g = M.get(id + '_' + lod).geo;
+    g.setAttribute('aRM', g.attributes.uv);
+    me.geometry = g;
+    const s = g.boundingSphere,
+      d = (s.radius / Math.sin((13 * Math.PI) / 180)) * 1.02;
+    cam.position.set(
+      s.center.x + Math.sin(az) * Math.cos(el) * d,
+      s.center.y + Math.sin(el) * d,
+      s.center.z + Math.cos(az) * Math.cos(el) * d,
+    );
+    cam.lookAt(s.center);
+    const x = (i % cols) * cw,
+      y = H - (Math.floor(i / cols) + 1) * ch;
+    r.setViewport(x, y, cw, ch);
+    r.setScissor(x, y, cw, ch);
+    r.clear();
+    r.render(sc, cam);
+    const t = document.createElement('div');
+    t.textContent = id;
+    t.style.cssText = `position:absolute;left:${x + 6}px;top:${Math.floor(i / cols) * ch + 4}px;font:600 14px sans-serif;color:#123`;
+    document.body.append(t);
+  });
+  window.ready = true;
+</script>

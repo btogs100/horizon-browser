@@ -1,0 +1,167 @@
+# Pizza Horizon .1
+
+An open-world racing game for the browser. It is set in Timber County, a made-up corner of Colorado: wheat plains, two canyons, red rocks, dunes, golden aspens, old mines and a very pointy mountain.
+
+Every fall, before the big snow shuts the high passes, Nona Tillery lights the oven on top of the Big Slice and bakes one last pizza. The first driver up the mountain gets it. You start on the plains.
+
+This is an original game. The land, the towns, the people, the cars, the menus and the music were all made for it.
+
+"Horizon Browser" is a series of games with numbers from .1 to .6. This is .1, a tenth of a horizon, extra cheese. The other one so far is Torta Horizon .5.
+
+## Run it
+
+You need Node.js 20.19+ or 22.12+.
+
+```
+npm install
+npm run dev
+```
+
+Then open http://localhost:5180 in a desktop browser with WebGL2 (a current Chrome, Edge, Firefox or Safari).
+
+To make a version you can host anywhere:
+
+```
+npm run build          # dist/, a normal website
+npm run build:single   # dist-single/index.html, the whole game in one file
+npm run preview        # serves dist/ locally
+```
+
+`dist/` has to come from a web server, because browsers do not load modules from `file://`. The single file can be opened directly with a double click. A ready-made copy is in `pizza-horizon/play/index.html` at the top of this repository.
+
+## Controls
+
+Everything can be changed under Settings > Controls.
+
+| Action                      | Keyboard      | Gamepad         |
+| --------------------------- | ------------- | --------------- |
+| Accelerate                  | W or ↑        | RT              |
+| Brake, reverse              | S or ↓        | LT              |
+| Steer                       | A D or ← →    | Left stick      |
+| Handbrake                   | Space         | A               |
+| Gear up, gear down          | E, Q          | RB, LB          |
+| Interact, start event       | F or Enter    | B               |
+| Next view, previous view    | C, V          | Y               |
+| Pick a view directly        | 1 to 6        |                 |
+| Look around, look back      | Mouse drag, B | Right stick, R3 |
+| Back on the road            | R             | X               |
+| Horn                        | H             | L3              |
+| Quick message to the convoy | T             | D-pad left      |
+| Headlights                  | L             | D-pad down      |
+| Next radio station          | N             | D-pad right     |
+| Map                         | M or Tab      | View            |
+| Photo mode                  | P             | D-pad up        |
+| Menu                        | Esc           | Menu            |
+
+The six views are chase (the default), far chase, first person, dash, hood and bumper, in that order. The game remembers the one you used last.
+
+## The way up the mountain
+
+There are six stops: Bunting, Halfmile, Painted Mare, Lost Nickel, Snowbell and the Big Slice. Finish two events around a town on the podium and its champion wants to race you. Beat them and the gates on the roads to the next town go up. Every time that happens, the snow line comes down a little further. The last race goes from Snowbell to the oven on the summit, with all five champions and Cass Whitlock, who has won it three years in a row.
+
+After that every road is open, you choose the season yourself, and two more events appear for people who have not had enough.
+
+If you would rather drive everywhere from the start, set Settings > Driving > Closed roads to "All open".
+
+## Snow and ice
+
+Below the snow line roads are dry. Above it they are not. On snow the car needs about twice the distance to stop, and on the frozen lake a lot more. The game puts snow tires on by itself when you drive up into the snow and takes them off again further down (Settings > Driving > Snow tires). They cost a little grip on dry roads, so in the garage you can also choose your own.
+
+## Convoys: driving together
+
+Up to eight players share the roads, the weather, the snow line and the time of day. They see each other's cars and paint, on the map too, can touch or not as they like, send short messages, and race each other. In a convoy every road is open for everybody. Open the Convoy page in the menu to start one, to join one from the list, or to join with a code such as `maple-417`.
+
+There are two ways to connect, and the game picks the one that fits:
+
+**On claude.ai.** When the game is opened as an artifact, convoys use the connection of that page. It works for the owner and for people the owner has invited, signed in to Claude. Whoever opens a public link can play alone.
+
+**With your own copy.** One of you runs a small server that comes with the game. It hands out the game as well, so friends only need the address it prints:
+
+```
+npm install
+npm run build:single
+npm run convoy
+```
+
+The address with "same network" works for everybody at home or at the same LAN party. "Copy link" on the Convoy page gives an address that leads straight into your convoy. If you already have the game open from somewhere else, for example through `npm run dev`, type the address of the server on the Convoy page.
+
+For friends in other places, run the same command on a computer they can reach: a rented server, or yours with port 8480 forwarded. Options are environment variables:
+
+| Option                        | Meaning                                                     |
+| ----------------------------- | ----------------------------------------------------------- |
+| `PORT=8480`                   | Port to listen on                                           |
+| `HOST=0.0.0.0`                | Address to listen on. `127.0.0.1` keeps it to this computer |
+| `TLS_CERT`, `TLS_KEY`         | Certificate files, to serve `https` and `wss` directly      |
+| `ORIGINS=https://example.com` | Other web pages that may connect, separated by commas       |
+
+A game that was loaded over `https`, for example from GitHub Pages, can only talk to a server with a certificate. Set the two TLS options or put a web server such as Caddy or nginx in front, allow the page with `ORIGINS`, and write the address into `RELAY` in `src/brand.js` before you build.
+
+Good to know:
+
+- The server only passes messages on. It stores nothing and has no accounts, so anybody who has the address and the code can join. The others in a convoy see the driver name, the car and where it is. "Hide" on the Convoy page takes somebody off your roads.
+- Traffic, pedestrians, the train and things you knock over are different for each player. Nobody can pause a race that is shared.
+- Hill climbs become races with a common start. Champion races, the races against the train and the gondola, and "Beat the clock" events are for one player.
+- Whoever calls a race drives its rivals for everybody. If that player leaves, the others race on without them.
+- Everybody needs the same version of the game. Players whose versions have different cars see each other in the list, but not on the road.
+
+## What there is to do
+
+- Drive around freely in a county 8.2 km across, with 106 km of roads and streets, 21 km of off-road trails, a day and night cycle, thunderstorms, snow, warm wind and low cloud, traffic, pedestrians and a steam train with its own timetable.
+- Enter 43 events of eight types: circuits, sprints, street races, cross-country, deliveries against the clock, hill climbs, five champions, and two races against machines: a steam train and a golden gondola. Three events pay a bonus every day, and the calendar shows the next seven days.
+- Buy, upgrade, tune and paint 30 cars, from a two-cylinder city car and a pizza van to a snowplow and a show car shaped like a slice. Upgrades and tuning change the physics, not just a number.
+- Find six forgotten cars in barns and mine sheds. People start talking about them once you have a good result in the neighborhood.
+- Trade at the Swap Meet, a player market simulated on your computer. It has bids, fees, time limits and price history.
+- Spin the Slice of Luck once a day for free, or for in-game credits. The odds are on the screen. Nothing in the game costs real money.
+- Find 23 landmarks, 50 barn quilts and 14 pizza stands.
+- Listen to four radio stations. All of their music is played by the game itself while you drive.
+- Take pictures in photo mode.
+- Do any of it with up to seven friends.
+
+Progress is saved in the browser by itself. Settings > Save file exports it to a file and reads it back.
+
+## Performance
+
+Settings > Graphics has presets from Low to Ultra, and an automatic resolution that keeps the frame rate up.
+
+`http://localhost:5180/?bench=1` drives a fixed route across the county and reports average, 99th percentile and worst frame time, the time spent in scripts, and the time spent putting new pieces of the world in place. Options: `&seconds=60` for a shorter run, `&fixed=1` for a fixed time step, `&draw=0` to skip the drawing and measure only the script side.
+
+## Tests
+
+```
+npm test
+```
+
+runs without a screen. It covers the economy, market, wheel, calendar, saves and car physics, drives every car on asphalt and dirt, checks the world for ground above roads and trees on trails, plays the story from the first race to the last and checks that everything it opens can be reached by road, lets the computer drive every event from start to finish, makes every delivery in the slowest car, drives everyday traffic around obstacles, and runs whole convoys over slow and lossy pretend lines and over the real server.
+
+`tools/test/e2e.mjs` plays the whole loop in a real browser through the real interface: start, drive, finish an event, earn credits, buy a car on the market, spin the wheel, save, reload, import. It needs Playwright and a running dev server:
+
+```
+npm install --no-save playwright && npx playwright install chromium
+npm run dev                 # in another terminal
+node tools/test/e2e.mjs     # or give it the address of a finished build
+```
+
+`tools/test/e2e-convoy.mjs` does the same for two players in two browser windows: one starts a convoy, the other joins, they meet on the road, race to the finish and have to see the same result. It starts its own server and needs `npm run build:single` first.
+
+## How it is put together
+
+| Folder        | What it does                                                                                        |
+| ------------- | --------------------------------------------------------------------------------------------------- |
+| `src/series`  | The entry: all data about the region, its cars, events, story, music and colors                     |
+| `src/world`   | Terrain, roads, towns, plants, and the things that move by themselves. Built in a background worker |
+| `src/render`  | Everything visible. three.js and custom shaders                                                     |
+| `src/vehicle` | The driving model                                                                                   |
+| `src/game`    | Rules: races, rivals, story, traffic, economy, market, calendar, saves                              |
+| `src/net`     | Convoys: messages, clocks, race calls, the cars of others                                           |
+| `server`      | The small server for convoys                                                                        |
+| `src/audio`   | Music sequencer, engine and effect synthesis                                                        |
+| `src/ui`      | Menus, driving display, map, photo mode, settings                                                   |
+| `tools`       | Road planner, model builders, tests                                                                 |
+
+To build another game of the series on the same engine, see `docs/ADDING-AN-ENTRY.md`. A small sample is included: `http://localhost:5180/?entry=_template`.
+
+To rename the game, change `src/brand.js`, plus the title in `index.html`.
+
+## Credits and licenses
+
+The game is original and MIT licensed (`LICENSE`). Third-party parts are listed in `CREDITS.md`, their licenses in `LICENSES.md`.

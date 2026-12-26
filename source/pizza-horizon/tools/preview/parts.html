@@ -1,0 +1,58 @@
+<!doctype html><meta charset="utf-8" /><title>Drawn parts</title><link rel="stylesheet" href="/src/ui/style.css" /><style>
+  body {
+    overflow: auto;
+    background: #b9cfd3;
+    padding: 20px;
+  }
+  .r {
+    display: flex;
+    gap: 18px;
+    align-items: flex-end;
+    margin-bottom: 22px;
+  }
+  .f {
+    width: 128px;
+    height: 150px;
+    border: 6px solid #fff;
+  }
+</style>
+<div id="a" class="r"></div>
+<div id="b" class="r"></div>
+<div id="c" class="r"></div>
+<div id="d" style="position: relative; height: 300px"></div>
+<script type="module">
+  import { portrait, ribbon, ridges, contours } from '/src/ui/scenery.js';
+  import { logo } from '/src/ui/logo.js';
+  import { ICONS, icon } from '/src/ui/icons.js';
+  await Promise.all(['400 20px "Alfa Slab One"', '800 20px "National Park"'].map((f) => document.fonts.load(f)));
+  contours();
+  const l = logo('.1');
+  l.style.width = '400px';
+  document.getElementById('a').append(l);
+  for (const p of ['walt', 'imani', 'roz', 'otto', 'kit', 'cass', 'nona']) {
+    const d = document.createElement('div');
+    d.className = 'f';
+    d.append(portrait(p));
+    document.getElementById('b').append(d);
+  }
+  for (const [p, t] of [
+    [1, '1st'],
+    [2, '2nd'],
+    [3, '3rd'],
+    [5, '5th'],
+    [1, '1'],
+  ]) {
+    const e = ribbon(p, t);
+    e.style.width = '110px';
+    document.getElementById('a').append(e);
+  }
+  document.getElementById('c').innerHTML = ICONS.map(
+    (n) => `<span title="${n}" style="color:#2b1a10">${icon(n, 34)}</span>`,
+  ).join('');
+  document.getElementById('c').style.flexWrap = 'wrap';
+  const b = document.createElement('div');
+  b.className = 'back';
+  b.append(ridges(5));
+  document.getElementById('d').append(b);
+  window.ready = 1;
+</script>

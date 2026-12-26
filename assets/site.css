@@ -1,6 +1,9 @@
 @font-face{font-family:Shrikhand;src:url(shrikhand.woff2);font-display:swap}
 @font-face{font-family:Road;src:url(barlow-500.woff2);font-weight:500;font-display:swap}
 @font-face{font-family:Road;src:url(barlow-700.woff2);font-weight:700;font-display:swap}
+@font-face{font-family:Slab;src:url(alfa-slab-one.woff2);font-display:swap}
+@font-face{font-family:Trail;src:url(national-park-500.woff2);font-weight:500;font-display:swap}
+@font-face{font-family:Trail;src:url(national-park-800.woff2);font-weight:800;font-display:swap}
 *{box-sizing:border-box}
 body{margin:0;font:500 1.25rem/1.45 Road,"Arial Narrow",sans-serif;color:var(--ink);background:var(--bg)}
 h1,h2,p,ul,figure{margin:0}
@@ -31,7 +34,8 @@ footer p{max-width:44rem}
 .game img,.game svg{height:100%;width:100%;object-fit:cover;min-height:14rem;display:block}
 .torta{--sign:#11766c;--on:#fff6e0;--edge:#fff6e0}
 .torta h2,.t5 h1,.t5 h2{font-family:Shrikhand,serif;font-weight:400}
-.pizza{--sign:#5a3820;--on:#fbe9bd;--edge:#fbe9bd}
+.pizza{--sign:#6d4529;--on:#fff8e8;--edge:#fff8e8}
+.pizza h2,.p1 h1,.p1 h2{font-family:Slab,serif;font-weight:400}
 .blank{display:flex;flex-wrap:wrap;gap:1rem}
 .blank span{border:3px dashed #7f95a5;border-radius:10px;padding:.5rem 1.4rem;font-size:2.2rem;font-weight:700;color:#b9c8d3}
 .later p{margin-bottom:1rem}
@@ -49,12 +53,33 @@ footer p{max-width:44rem}
 .pics figure img{border-radius:6px}
 .pics figcaption{padding-top:.4rem}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:3rem}
-.cols h2,.plan h2{font-size:2.1rem;margin-bottom:.6rem}
+.cols h2{font-size:2.1rem;margin-bottom:.6rem}
 dl{display:grid;grid-template-columns:auto 1fr;gap:.25rem 1.4rem;margin:0}dt{font-weight:700}dd{margin:0}
-.p1{--ink:#fbe9bd;--bg:#3f2918}
-.p1 h1{font-size:clamp(3.4rem,11vw,7.5rem);line-height:.9;font-weight:700}
-.p1 .top{position:relative;background:#86b9d6;color:#2f1d10;overflow:hidden}
-.p1 .top .wrap{position:relative;z-index:1;padding-bottom:17rem}
-.p1 .top svg{position:absolute;inset:auto 0 0;width:100%;height:19rem}
-.plan{padding:3rem 0 0;display:grid;gap:1.6rem;max-width:44rem}
+
+/* Pizza Horizon: the page starts with the real way up the mountain, from the plains to the oven */
+.p1{--ink:#fff8e8;--bg:#1d3b34;font-family:Trail,"Arial Narrow",sans-serif;font-size:1.2rem}
+.p1 h1{font-size:clamp(2.9rem,9vw,6.2rem);line-height:.95;color:#4a2d19}
+.p1 h2{font-size:2rem;line-height:1.1;margin-bottom:.7rem}
+.p1 dt,.p1 .btn,.p1 .back{font-weight:800}
+.p1 .btn{background:#b8402c;color:#fff8e8}
+.p1 .btn:hover{background:#cf4c36}
+.p1 .top{background:linear-gradient(#a9cfdc calc(100% - 4rem),#1d3b34 0);color:#2b1a10}
+.p1 .top .go span{max-width:21rem}
+.up{position:relative;height:clamp(24rem,42vw,34rem);margin-top:-9rem}
+.up svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.up ol{list-style:none;margin:0;padding:0}
+.up li{position:absolute;left:var(--x);bottom:var(--y);width:.45rem;height:var(--h);background:#4a2d19;transform:translateX(-50%)}
+.up li>div{position:absolute;left:50%;top:0;transform:translateX(-50%);background:#6d4529;border:3px solid #fff8e8;color:#fff8e8;border-radius:.3rem;padding:.25rem .8rem .35rem;white-space:nowrap;line-height:1.15;text-align:center}
+.up b{display:block;font-weight:800}
+.up li.first>div{left:-.6rem;transform:none}
+.up li.last>div{left:auto;right:-.6rem;transform:none}
+.way{max-width:46rem;font-size:1.35rem;padding-top:1rem}
+.p1 .pics figure:first-child{grid-column:1/-1}
+@media(max-width:900px){
+.up{height:auto;margin-top:1rem;padding-top:13rem}
+.up svg{height:13rem;bottom:auto}
+.up ol{background:#1d3b34;color:#fff8e8;padding:1rem 1.5rem 0;display:grid;gap:.5rem}
+.up li,.up li>div{position:static;width:auto;height:auto;transform:none;background:none;border:0;padding:0;text-align:left}
+.up li>div{display:flex;justify-content:space-between;border-bottom:2px solid #41695d;padding-bottom:.4rem}
+}
 @media(max-width:760px){.pics,.cols{grid-template-columns:1fr}}

@@ -1,0 +1,8 @@
+dist
+dist-single
+node_modules
+src/vendor
+src/series/**/*.baked.js
+assets
+*.glb
+package-lock.json
