@@ -6,7 +6,8 @@ Open-world racing games that run in the browser. The hub page is at https://btog
 | --- | --- | --- | --- |
 | Torta Horizon .5 | Costa Sombra, a made-up corner of Mexico | Playable | `torta-horizon/` |
 | Pizza Horizon .1 | Timber County, a made-up corner of Colorado | Playable | `pizza-horizon/` |
-| .2, .3, .4, .6 | | Coming | |
+| Cre-Pasta Horizon .2 | The Noodle Line, a made-up stretch of southern Europe, half in France and half in Italy | Playable | `cre-pasta-horizon/` |
+| .3, .4, .6 | | Coming | |
 
 ## Layout
 

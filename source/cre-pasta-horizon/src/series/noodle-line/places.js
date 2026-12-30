@@ -1,0 +1,778 @@
+// What stands where on the Noodle Line: landmarks to discover, the festival around the long table, boats, the cable car, a runaway
+// cheese and forgotten cars. Positions are meters; `at` names a road node and `off` moves away from it. Yaw is in degrees
+// (0 faces south, 90 faces east, 180 faces north).
+
+/**
+ * The festival street runs north, straight along the border: France on the left, Italy on the right, the long table in the middle.
+ * `s` is meters along the street, `o` meters to the right of its middle.
+ */
+const STREET = { x: -585, z: 205, yaw: 180 };
+const st = (s, o) => {
+  const a = (STREET.yaw * Math.PI) / 180;
+  return [+(STREET.x + Math.sin(a) * s - Math.cos(a) * o).toFixed(1), +(STREET.z + Math.cos(a) * s + Math.sin(a) * o).toFixed(1)];
+};
+const every = (from, to, step, fn) =>
+  Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => fn(from + i * step, i)).flat();
+/** Looking away from the street, on either side of it. */
+const WEST = STREET.yaw + 90,
+  EAST = STREET.yaw - 90;
+/** Where the street opens up: the stage is on the right, the bandstand on the left. */
+const open = (s) => s > 232 && s < 292;
+const stalls = every(40, 404, 13, (s, i) => {
+  if (open(s)) return [];
+  const big = i % 3 === 1;
+  return [
+    [big ? 'stallfr' : 'crepestand', ...st(s, big ? -20.5 : -17), WEST + 180, 1],
+    [big ? 'stallit' : 'pastashack', ...st(s, big ? 20.5 : 17.6), EAST + 180, 1],
+    [i % 2 ? 'crates' : 'table', ...st(s + 6.5, i % 2 ? -16 : -21), 40 * i, 1],
+    [i % 2 ? 'barrels' : 'tavolo', ...st(s + 6.5, i % 2 ? 16 : 21), 70 * i, 1],
+  ];
+});
+/** The table itself: [first meter, last meter] of the street. */
+const TABLE = [146, 396];
+
+export default {
+  /** The title picture: where the car stands, which way it points, and the camera around it (degrees and meters). */
+  title: { at: st(58, 0.6), turn: STREET.yaw - 146, from: STREET.yaw - 176, sweep: 24, r: 11.5, h: 1.35, aim: 1.75 },
+
+  /** Things that look different on either side of the border. */
+  kit: {
+    fr: {
+      stand: 'crepestand',
+      dish: 'crepe',
+      flag: '#2a4fa3',
+      table: 'table',
+      church: 'church',
+      bend: 'chevron',
+      farm: 'mas',
+      welcome: 'signfr',
+    },
+    it: {
+      stand: 'pastashack',
+      dish: 'pasta',
+      flag: '#c8352b',
+      table: 'tavolo',
+      church: 'campanile',
+      bend: 'chevronit',
+      farm: 'casale',
+      welcome: 'signit',
+    },
+  },
+
+  /** Hidden landmarks. Finding one pays `reward` credits and unlocks fast travel to it. */
+  landmarks: [
+    // ---- France
+    {
+      id: 'fouet',
+      name: 'Le Phare du Fouet',
+      at: 'phare',
+      off: [24, 26],
+      yaw: 180,
+      props: [
+        ['whisk', 0, 0, 0, 1],
+        ['table', 9, 5, 20, 1],
+      ],
+      r: 100,
+      reward: 4000,
+      note: 'Ships steer by the light and stay for the crepes. It whisks the fog out of the way, more or less.',
+    },
+    {
+      id: 'beurre',
+      name: 'Le Pont du Beurre',
+      /** Astride a road: [from, to, meters from the first end]. */
+      along: ['aqueduc', 'poelette.e', 62],
+      sink: 0,
+      props: [['aqueduct', 0, 0, 0, 1]],
+      r: 80,
+      reward: 3500,
+      note: 'Built to carry melted butter to La Poêlette. In July it still drips. Mind your windshield.',
+    },
+    {
+      id: 'pincee',
+      name: 'Abbaye de la Pincée',
+      at: 'abbaye',
+      off: [-30, -46],
+      yaw: 30,
+      props: [
+        ['abbey', 0, 0, 0, 1],
+        ['barrels', -9, 10, 20, 1],
+      ],
+      r: 90,
+      reward: 4000,
+      note: 'The monks season everything with exactly one pinch. Ask for a second one and they close the door.',
+    },
+    {
+      id: 'moulin',
+      name: 'Le Moulin Rond',
+      at: 'moulin',
+      off: [-34, -30],
+      yaw: 60,
+      props: [
+        ['mill', 0, 0, 0, 1],
+        ['crates', 6, 4, 40, 1],
+      ],
+      r: 90,
+      reward: 3000,
+      note: 'It has ground flour for crepes since 1702, going in circles the whole time.',
+    },
+    {
+      id: 'roses',
+      name: 'Les Salines Roses',
+      x: -3300,
+      z: 2112,
+      yaw: 20,
+      props: [
+        ['saltpile', 0, 0, 0, 1],
+        ['saltpile', 17, 6, 80, 0.8],
+        ['saltpile', -15, 9, 200, 1.15],
+        ['flamingos', -80, 104, 0, 1],
+        ['flamingos', -48, 128, 130, 1],
+        ['flamingos', -120, 90, 70, 1],
+        ['flamingos', 0, 142, 220, 1],
+        ['flamingos', -150, 130, 300, 1],
+      ],
+      r: 130,
+      reward: 3500,
+      note: 'Pink water, white salt, and birds to match. The salt is lovely. The birds are rude.',
+    },
+    {
+      id: 'poele',
+      name: 'La Grande Poêle',
+      town: 'poelette',
+      spot: 'plaza',
+      r: 60,
+      reward: 2500,
+      note: 'The town is named after a frying pan. This is the frying pan.',
+    },
+    {
+      id: 'boules',
+      name: 'Les Grandes Boules',
+      x: -1031,
+      z: 787,
+      yaw: 250,
+      props: [
+        ['boules', 0, 0, 0, 1],
+        ['table', 10, -4, 30, 1],
+      ],
+      r: 80,
+      reward: 3000,
+      note: 'Thrown in 1910. The two teams are still measuring.',
+    },
+    {
+      id: 'oeuf',
+      name: "L'Œuf à la Coque",
+      at: 'oeuf',
+      off: [-34, -30],
+      yaw: 130,
+      props: [['egg', 0, 0, 0, 1]],
+      r: 90,
+      reward: 4500,
+      note: 'A soft-boiled observatory. The telescope is the toast.',
+    },
+    {
+      id: 'fondue',
+      name: 'La Dernière Fondue',
+      at: 'col',
+      off: [-46, -34],
+      yaw: 40,
+      props: [
+        ['fonduehut', 0, 0, 0, 1],
+        ['table', 9, 6, 0, 1],
+        ['table', 11, 2, 40, 1],
+        ['flag', -8, 7, 0, 1],
+      ],
+      r: 80,
+      reward: 5000,
+      note: 'The highest pot of cheese in either country. Whoever drops their bread does the dishes.',
+    },
+    {
+      id: 'bouchon',
+      name: 'Château Bouchon',
+      x: -2622,
+      z: 702,
+      yaw: 24,
+      props: [
+        ['chateau', 0, 0, 0, 1],
+        ['barrels', -4, 12, 10, 1],
+        ['barrels', 5, 12.6, -14, 1],
+      ],
+      r: 100,
+      reward: 4000,
+      note: 'Both towers are corked. The family calls that a coincidence.',
+    },
+    {
+      id: 'louche',
+      name: 'Gorges de la Louche',
+      x: -1654,
+      z: -1608,
+      yaw: 90,
+      props: [
+        ['table', -3, -3, 0, 1],
+        ['table', 4, -2, 50, 1],
+        ['barrier', -4.4, 7, 0, 1],
+        ['barrier', -1.6, 7, 0, 1],
+        ['barrier', 1.2, 7, 0, 1],
+        ['barrier', 4, 7, 0, 1],
+        ['flag', 8, 3, 0, 1],
+        ['flag', -8, 3, 0, 1],
+      ],
+      r: 80,
+      reward: 3500,
+      note: 'The river dug this out one ladle at a time and has not complained once.',
+    },
+    {
+      id: 'baguette',
+      name: 'Aérodrome de la Baguette',
+      at: 'stripB',
+      off: [-60, -44],
+      yaw: 192,
+      props: [
+        ['baguette', 0, 0, 0, 1],
+        ['seaplane', 6, 17, 40, 1],
+        ['crates', -9, 9, 0, 1],
+      ],
+      r: 100,
+      reward: 3000,
+      note: 'One runway, one flying boat, and a hangar that everybody who has tried it calls a little stale.',
+    },
+    {
+      id: 'morceaux',
+      name: 'Les Morceaux',
+      town: 'sucre',
+      spot: 'plaza',
+      r: 60,
+      reward: 2500,
+      note: 'Sugar built this harbor. The spoon is for whoever comes to stir things up.',
+    },
+    {
+      id: 'cloche',
+      name: 'La Cloche de Marguerite',
+      town: 'blenoir',
+      spot: 'plaza',
+      r: 55,
+      reward: 3500,
+      note: 'Marguerite was a very large cow. People still step aside when it rings.',
+    },
+    // ---- Italy
+    {
+      id: 'torre',
+      name: 'La Torre di Formaggio',
+      at: 'torre',
+      off: [36, -34],
+      yaw: 210,
+      props: [
+        ['cheesetower', 0, 0, 0, 1],
+        ['tavolo', -10, 6, 0, 1],
+      ],
+      r: 100,
+      reward: 4000,
+      note: 'It leans because it is aging. Give it another two years and it will be perfect.',
+    },
+    {
+      id: 'colapasta',
+      name: 'Il Colapasta',
+      x: 3166,
+      z: -46,
+      yaw: 90,
+      props: [['colander', 0, 0, 0, 1]],
+      r: 100,
+      reward: 3500,
+      note: 'An arena with two thousand years of history and excellent drainage.',
+    },
+    {
+      id: 'forchetta',
+      name: 'Capo Forchetta',
+      at: 'capo',
+      off: [22, 34],
+      yaw: 200,
+      props: [
+        ['fork', 0, 0, 0, 1],
+        ['tavolo', -12, 5, 30, 1],
+      ],
+      r: 110,
+      reward: 4500,
+      note: 'Somebody very large left in the middle of lunch and has not been back. Nobody dares to clear the table.',
+    },
+    {
+      id: 'cava',
+      name: 'Cava di Parmigiano',
+      x: 3056,
+      z: -1606,
+      yaw: 320,
+      props: [
+        ['cheesewheels', 0, 0, 0, 1],
+        ['crane', -15, -6, 60, 1],
+        ['cheesewheels', 14, -9, 110, 0.8],
+      ],
+      r: 100,
+      reward: 4500,
+      note: 'They dig for marble here and keep hitting cheese. Nobody has filed a complaint.',
+    },
+    {
+      id: 'grissini',
+      name: 'I Grissini',
+      town: 'conchiglia',
+      spot: 'plaza',
+      r: 60,
+      reward: 3000,
+      note: 'Seven proud families built seven towers, each a little higher than the last. All of them snap in a strong wind.',
+    },
+    {
+      id: 'tiramisu',
+      name: 'Villa Tiramisù',
+      at: 'belvedere',
+      off: [-50, 40],
+      yaw: 150,
+      props: [
+        ['tiramisu', 0, 0, 0, 1],
+        ['tavolo', 6, 13, 0, 1],
+      ],
+      r: 100,
+      reward: 4500,
+      note: 'Four floors, two of them cream. The name means "pick me up", and after that driveway you will want somebody to.',
+    },
+    {
+      id: 'trabocco',
+      name: 'Il Trabocco',
+      x: 1758,
+      z: 2908,
+      yaw: 260,
+      sea: 0,
+      props: [['trabocco', 0, 0, 0, 1]],
+      r: 90,
+      reward: 5000,
+      note: 'Half fishing machine, half restaurant. The nets come up whenever somebody orders.',
+    },
+    {
+      id: 'olio',
+      name: "La Fontana dell'Olio",
+      town: 'rigata',
+      spot: 'plaza',
+      r: 60,
+      reward: 3000,
+      note: 'It runs on the first press of the year. Bring bread.',
+    },
+    {
+      id: 'brodo',
+      name: 'Terme del Brodo',
+      at: 'terme',
+      off: [40, 34],
+      yaw: 250,
+      props: [
+        ['broth', 0, 0, 0, 1],
+        ['tavolo', 12, 2, 0, 1],
+      ],
+      r: 90,
+      reward: 3500,
+      note: 'Good for the back, the knees and the noodles. Please shower first.',
+    },
+    {
+      id: 'penna',
+      name: 'La Prima Penna',
+      town: 'penne',
+      spot: 'plaza',
+      r: 60,
+      reward: 2500,
+      note: 'A monument to the very first penna, and to the two that fell on it.',
+    },
+    // ---- both, or neither
+    {
+      id: 'polpetta',
+      name: 'La Polpetta',
+      at: 'polpetta',
+      off: [-46, 60],
+      yaw: 0,
+      props: [
+        ['meatball', 0, 0, 0, 1],
+        ['tavolo', 12, 4, 0, 1],
+      ],
+      r: 100,
+      reward: 3500,
+      note: 'It rolled off the plate during the great argument and took eleven hectares of France with it. They are Italian now.',
+    },
+    {
+      id: 'flottante',
+      name: "L'Île Flottante",
+      at: 'flottante',
+      off: [10, -56],
+      yaw: 0,
+      props: [
+        ['floating', 0, 0, 0, 1],
+        ['table', 14, 3, 0, 1],
+      ],
+      r: 100,
+      reward: 3500,
+      note: 'A French dessert on a French island with Italy on every side. It has not sunk yet.',
+    },
+    {
+      id: 'roue',
+      name: 'The Turning Plate',
+      x: st(436, 0)[0],
+      z: st(436, 0)[1],
+      r: 70,
+      reward: 2000,
+      note: 'Blue on the way up, red on the way down. The view from the top is exactly half and half.',
+    },
+    {
+      id: 'dogana',
+      name: 'Douane e Dogana',
+      at: 'plage',
+      off: [-60, -26],
+      yaw: 180,
+      props: [['customs', 0, 0, 0, 1]],
+      r: 80,
+      reward: 2500,
+      note: 'Two officers, one coffee machine, and nothing to declare for thirty years.',
+    },
+    {
+      id: 'casello',
+      name: 'Le Péage, Il Casello',
+      along: ['polpetta', 'casello', 1890],
+      sink: 0,
+      props: [['toll', 0, 0, 0, 1]],
+      r: 70,
+      reward: 2500,
+      note: 'The toll is one good story. Exact change only.',
+    },
+    {
+      id: 'moitie',
+      name: 'The Halfway Bandstand',
+      town: 'moitie',
+      spot: 'plaza',
+      r: 55,
+      reward: 2500,
+      note: 'Half of the band plays from the French score and half from the Italian one. It almost works.',
+    },
+  ],
+
+  /** The Long Table: [prop, x, z, yaw, scale]. Props too close to a road are moved aside when the world loads. */
+  festival: {
+    name: 'The Long Table',
+    x: STREET.x,
+    z: st(200, 0)[1],
+    r: 75,
+    /** Where cars come back to after a visit to the menus: [x, z, yaw]. */
+    park: [...st(6, 0), STREET.yaw],
+    /** Center and size of the area kept free of trees. */
+    clear: [-582, -8, 246],
+    /** The long table stands here, and the noodle runs along the middle of it. */
+    table: { x: STREET.x, z0: st(TABLE[1], 0)[1], z1: st(TABLE[0], 0)[1], h: 0.9 },
+    props: [
+      ...every(TABLE[0] + 3, TABLE[1] - 2, 6, (s) => [['longtable', ...st(s, 0), 0, 1]]),
+      // the stage faces the street from the Italian side, the bandstand is in France
+      ['stage', ...st(262, 96), 90, 1],
+      ['kiosk', ...st(262, -58), 0, 1.1],
+      ['fountain', ...st(416, 0), 0, 1.1],
+      ['wheelbase', ...st(436, 0), STREET.yaw + 160, 1],
+      ['gate', -720, 237, 'road', 1],
+      ['gate', -335, 340, 'road', 1],
+      ['gate', -249, -5, 'road', 1],
+      ['gate', -743, -363, 'road', 1],
+      ...stalls,
+      ...every(34, 412, 14, (s) => [['bulbs', ...st(s, 0), 0, 1]]),
+      ['mas', ...st(118, -70), WEST + 180, 1],
+      ['casale', ...st(118, 72), EAST + 180, 1],
+      ['cellar', ...st(350, -64), WEST + 180, 1],
+      ['lavshed', ...st(196, -62), WEST + 180, 1],
+      ['campanile', ...st(368, 74), EAST + 180, 0.8],
+      ['barrels', ...st(340, -48), 30, 1],
+      ['barrels', ...st(150, 54), -20, 1],
+      ['crates', ...st(188, 54), 60, 1],
+      // a second row of stalls, and two by the stage
+      ['stallfr', ...st(150, -39), WEST + 180, 1.2],
+      ['stallfr', ...st(318, -39), WEST + 180, 1.2],
+      ['stallit', ...st(150, 39), EAST + 180, 1.2],
+      ['stallit', ...st(206, 42), EAST + 180, 1.2],
+      ['stallit', ...st(330, 42), EAST + 180, 1.2],
+      ['stallit', ...st(222, 92), 180, 1.2],
+      ['stallit', ...st(302, 92), 0, 1.2],
+      ...every(-16, 26, 9, (s) => [
+        ['bale', ...st(s, -24), EAST, 1],
+        ['bale', ...st(s, 24), EAST, 1],
+      ]),
+      ...[-14, -11, -8, 8, 11, 14].map((d) => ['barrier', ...st(262 + d, 72), 90, 1]),
+      ['sign', -790, 210, 200, 1],
+      ['sign', -470, 372, 20, 1],
+    ],
+    flags: {
+      ring: [-582, -14, 196, 38],
+      squash: 1.16,
+      at: [
+        ...every(-14, 28, 14, (s) => [st(s, -21), st(s, 21)]),
+        // both sides of the way to the stage and to the bandstand
+        ...every(30, 80, 16, (o) => [st(240, o), st(284, o)]),
+        ...every(30, 46, 16, (o) => [st(240, -o), st(284, -o)]),
+      ],
+      fr: ['#2a4fa3', '#fbfbf6', '#c8352b'],
+      it: ['#2f7d4f', '#fbfbf6', '#c8352b'],
+      colors: ['#2a4fa3', '#fbfbf6', '#c8352b', '#2f7d4f'],
+    },
+    /** The big tablecloth at the entrance: [x, z, yaw, width, length]. */
+    carpet: [...st(80, 0), 0, 15, 96],
+    /** The car meet by the entrance: [x, z, yaw, car id, team livery or -1]. */
+    cars: ['gnocco', 'crouton', 'parasol', 'furgoncino', 'piment', 'amaretto'].flatMap((id, i) => [
+      [...st(-10 + i * 6.8, -14.5), EAST - 32, id, i % 3 === 2 ? i : -1],
+      [
+        ...st(-10 + i * 6.8, 14.5),
+        WEST + 32,
+        ['sciabola', 'notaire', 'capretta', 'commissario', 'brocante', 'vigneron'][i],
+        i % 3 === 0 ? i + 3 : -1,
+      ],
+    ]),
+    /** Loops that visitors stroll around. */
+    walks: [
+      [st(36, -12.4), st(228, -12.4), st(228, -29), st(36, -29)],
+      [st(296, -12.4), st(408, -12.4), st(408, -29), st(296, -29)],
+      [st(36, 12.4), st(228, 12.4), st(228, 29), st(36, 29)],
+      [st(296, 12.4), st(408, 12.4), st(408, 29), st(296, 29)],
+      [st(244, 24), st(280, 24), st(280, 70), st(244, 70)],
+      [st(244, -24), st(280, -24), st(280, -48), st(244, -48)],
+      [st(-14, -19), st(28, -19), st(28, -27), st(-14, -27)],
+      [st(-14, 19), st(28, 19), st(28, 27), st(-14, 27)],
+      [st(150, -5), st(392, -5), st(392, -8), st(150, -8)],
+      [st(150, 5), st(392, 5), st(392, 8), st(150, 8)],
+    ],
+    balloons: [
+      [-700, 60, 70],
+      [-470, -150, 88],
+      [-640, -330, 96],
+      [-420, 90, 74],
+      [-860, -120, 110],
+      [-330, -210, 128],
+      [-560, 420, 104],
+      [-960, 200, 142],
+    ],
+  },
+
+  /** What stands in the squares: [prop, meters along the main street, meters across it, yaw, scale]. */
+  plazas: {
+    sucre: [
+      ['sugar', 0, 0, 20, 1.15],
+      ['table', 14, 8, 0, 1],
+      ['table', 14, -8, 30, 1],
+      ['table', -14, 8, 0, 1],
+      ['table', -14, -8, 60, 1],
+      ['kiosk', 27, 0, 0, 0.85],
+      ['flag', -24, 10, 0, 1],
+      ['flag', -24, -10, 0, 1],
+    ],
+    poelette: [
+      ['pan', 0, 0, 30, 1],
+      ['table', -10, 12, 0, 1],
+      ['table', 10, -12, 20, 1],
+      ['table', -13, -9, -20, 1],
+      ['crates', 14, 13, 0, 1],
+    ],
+    blenoir: [
+      ['cowbell', 0, 0, 10, 1.1],
+      ['table', 11, 8, 0, 1],
+      ['table', -11, 8, 0, 1],
+      ['bale', 12, -9, 20, 1],
+      ['bale', -12, -9, -10, 1],
+      ['flag', 0, 13, 0, 1],
+    ],
+    moitie: [
+      ['kiosk', -2, 0, 0, 1],
+      ['table', -14, 9, 0, 1],
+      ['table', -14, -9, 20, 1],
+      ['tavolo', 13, 9, 0, 1],
+      ['tavolo', 13, -9, -20, 1],
+      ['flag', -10, 15, 0, 1],
+      ['flag', 10, 15, 0, 1],
+    ],
+    conchiglia: [
+      ['grissini', 0, 0, 0, 1],
+      ['tavolo', 11, 8, 0, 1],
+      ['tavolo', -11, 8, 30, 1],
+      ['tavolo', -11, -8, 0, 1],
+      ['barrels', 11, -10, 20, 1],
+    ],
+    penne: [
+      ['pennetube', 0, 0, 0, 1.15],
+      ['tavolo', 10, 7, 20, 1],
+      ['tavolo', -10, 7, -20, 1],
+      ['crates', 10, -9, 0, 1],
+      ['flag', -11, -9, 0, 1],
+    ],
+    rigata: [
+      ['oilfountain', 0, 0, 0, 1.15],
+      ['tavolo', 11, 8, 0, 1],
+      ['tavolo', -11, 8, 0, 1],
+      ['tavolo', 12, -9, 40, 1],
+      ['barrels', -12, -9, 0, 1],
+    ],
+  },
+
+  /** The cable car between the French Alps and the pass on the border. */
+  lift: { name: 'Téléphérique e Funivia', from: [-1742, -2474], to: [70, -2790], speed: 7, gap: 190 },
+
+  /** Machines to race against. `water`: a course of [x, z] over the sea. `route`: road nodes, with the wheel `lane` meters off the middle. */
+  machines: [
+    {
+      id: 'ladle',
+      name: 'Il Mestolo Volante',
+      prop: 'speedboat',
+      cruise: 13,
+      size: [1.6, 5],
+      icon: 'boat',
+      note: 'A speedboat shaped like nothing else and louder than all of it. It commutes between the two harbors.',
+      water: [
+        [-2040, 2560],
+        [-1860, 2900],
+        [-1640, 3330],
+        [-1290, 3540],
+        [-820, 3300],
+        [-200, 3060],
+        [420, 2960],
+        [960, 3240],
+        [1380, 3500],
+        [1880, 3270],
+        [2360, 2960],
+        [2700, 2700],
+      ],
+    },
+    {
+      id: 'wheel',
+      name: 'La Fuggitiva',
+      prop: 'bigcheese',
+      size: [1.3, 3.2],
+      icon: 'cheese',
+      note: 'Eight hundred kilos of mountain cheese on a wooden stand at the top of the pass. The stand is not very good.',
+      route: ['col', 'lagoN', 'lungo', 'rigata.n'],
+      lane: 2.3,
+      stand: [243, -2766, 141],
+    },
+  ],
+
+  /** Boats at anchor: [prop, x, z, yaw, scale]. */
+  boats: [
+    ['dory', -2230, 2470, 20],
+    ['dory2', -2205, 2482, 50],
+    ['dory', -2120, 2468, -30],
+    ['sailboat', -2170, 2530, 100],
+    ['sailboat', -2260, 2560, 60],
+    ['dory2', -1960, 2500, 10],
+    ['sailboat', -1900, 2560, 140],
+    ['dory2', 2690, 2610, 20],
+    ['dory', 2722, 2622, 70],
+    ['dory2', 2752, 2600, -20],
+    ['sailboat', 2716, 2668, 120],
+    ['dory', 1700, -1760, 30],
+    ['dory2', 1722, -1740, 80],
+    ['sailboat', 1640, -1800, 0],
+  ],
+  /** Sailboats that go around in circles: [x, z, half width, half length, speed]. */
+  sails: [
+    [-480, 3330, 420, 170, 3],
+    [2050, 3420, 460, 170, 2.6],
+    [-2300, 2960, 260, 150, 2.2],
+    [1560, -2050, 110, 330, 2],
+    [3400, 3150, 380, 160, 3.2],
+  ],
+
+  /**
+   * Forgotten cars. Each waits under a tarp in a shed somewhere around `near`; the map shows a circle once a rumor is out.
+   * `chapter` is the page of the recipe whose events bring the rumor.
+   */
+  finds: [
+    {
+      id: 'lavender',
+      car: 'cigale',
+      house: 'lavshed',
+      near: [-2960, 40],
+      r: 420,
+      chapter: 'fr1',
+      rumor: 'A lavender farmer near La Poêlette says something in his drying shed hums. It is not the bees.',
+      story:
+        'Under the tarp and forty years of dried flowers: a tiny racer that sounds like August. It will never smell of gasoline again.',
+    },
+    {
+      id: 'cork',
+      car: 'velours',
+      house: 'cellar',
+      near: [-2860, 900],
+      r: 420,
+      chapter: 'fr2',
+      rumor: 'The count at Château Bouchon laid down a car with the 1961 vintage and forgot which cellar.',
+      story:
+        'A grand tourer, resting on its side of the cellar between two barrels. The label says to serve it at room temperature.',
+    },
+    {
+      id: 'alps',
+      car: 'souffle',
+      house: 'cellar',
+      near: [-2560, -2060],
+      r: 460,
+      chapter: 'fr3',
+      rumor: 'A rally car went into a cheese cellar near Blénoir in 1986 to wait for the snow to melt. The snow has melted.',
+      story: 'It has aged well, with a slightly nutty rind. The turbo rises the moment you open the door, so close it gently.',
+    },
+    {
+      id: 'olive',
+      car: 'cinghiale',
+      house: 'cellar',
+      near: [2060, 1010],
+      r: 460,
+      chapter: 'it1',
+      rumor: 'Hunters south of Conchiglia keep hearing a wild boar that idles.',
+      story: 'Not a boar. A mud-brown off-roader with tusks for a bumper, and acorns in every pocket.',
+    },
+    {
+      id: 'beach',
+      car: 'zanzara',
+      house: 'boathouse',
+      near: [900, 2420],
+      r: 420,
+      chapter: 'it2',
+      rumor: 'There is a boathouse by the mouth of the Ragù with tire tracks going in and none coming out.',
+      story:
+        'Behind the oars stands a very light, very angry little racer. It buzzes around your head until you agree to drive it.',
+    },
+    {
+      id: 'lake',
+      car: 'tartufo',
+      house: 'boathouse',
+      near: [1862, -1420],
+      r: 420,
+      room: 90,
+      chapter: 'it3',
+      rumor: 'A truffle hunter by the lake swears that her pig pointed at a boathouse and would not leave.',
+      story: 'The pig was right. Somebody buried a masterpiece here because it was too good to share. Please share it.',
+    },
+  ],
+
+  /** Scenery without a purpose of its own: how many farms and billboards the baking tool should place. */
+  decor: { farms: 18, billboards: 9 },
+  /** Names of the roadside stands, in the order they are placed. */
+  standNames: {
+    fr: [
+      'Crêpe Escape',
+      "Pour l'Amour du Beurre",
+      'Chez Suzanne',
+      'La Crêpe Qui Vole',
+      'Flip Flap',
+      'Sarrasin Cousin',
+      'Tout Rond',
+    ],
+    it: ['Penne for Your Thoughts', 'The Impasta', 'Pasta la Vista', 'Nonna Knows', 'Twirl', 'Una Forchetta', 'Al Dente Dave'],
+  },
+  /** Words painted on shop signs. */
+  signs: [
+    'Boulangerie',
+    'Crêperie du Coin',
+    'Fromages',
+    'Café des Deux',
+    'Tabac',
+    'Boucherie Moutarde',
+    'Le Beurre Salé',
+    'Pâtisserie',
+    'Trattoria',
+    'Pasta Fresca',
+    'Gelateria',
+    'Bar Centrale',
+    'Panetteria',
+    'Farmacia',
+    'Osteria del Pomodoro',
+    'Alimentari',
+  ],
+};
