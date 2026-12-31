@@ -290,7 +290,12 @@ export class UI {
       title: `Join the convoy ${code}?`,
       color: 'var(--basil)',
       body: [
-        h('p', { style: 'margin-bottom:.9rem' }, 'You will share the roads, the weather and the time of day with the others.'),
+        h(
+          'p',
+          { style: 'margin-bottom:.9rem' },
+          'You will share the roads, the weather and the time of day with the others.' +
+            (G.convoys.direct ? ' Your computers connect directly, so they can find out your internet address (IP).' : ''),
+        ),
         field('Your name', name, 'The others see it over your car'),
         say,
       ],
@@ -301,19 +306,20 @@ export class UI {
           icon: 'convoy',
           keep: true,
           run: async () => {
+            if (G.convoys.busy) return;
             G.p.name = name.value.trim() ? cleanName(name.value) : 'Driver';
             say.textContent = 'Looking for the others';
             if (await join()) return done();
-            const p = G.convoys.problem;
-            say.textContent =
-              p === 'full'
-                ? 'That convoy is full.'
-                : p === 'absent'
-                  ? 'Convoys here are for the people the owner of this page has invited, signed in to Claude.'
-                  : 'No connection. The Convoy page in the menu tells you what to do.';
+            say.textContent = G.convoys.trouble();
           },
         },
-        { label: 'Not now', run: () => stop && this.g.resume() },
+        {
+          label: 'Not now',
+          run: () => {
+            G.convoys.stop();
+            if (stop) this.g.resume();
+          },
+        },
       ],
     });
     L.invite = true;

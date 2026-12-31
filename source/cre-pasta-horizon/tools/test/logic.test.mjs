@@ -329,11 +329,11 @@ test('hostile save data is cleaned', () => {
   assert.throws(() => cleanProfile({ v: 1, entry: 'other' }, entry));
   assert.throws(() => cleanProfile({ v: 9, entry: 'noodle-line' }, entry));
 });
-test('settings of the wrong shape are left out, and a file does not choose the convoy server', () => {
+test('settings of the wrong shape are left out, and a file decides neither about our PeerJS server nor about who may join us', () => {
   const st = mem();
   const a = new Store(entry, st);
   a.create();
-  a.settings.net.server = 'my.server';
+  a.settings.net.peerjs = 'my.server';
   a.settings.view.camera = 'hood';
   const o = JSON.parse(a.export());
   delete o.sum;
@@ -341,7 +341,7 @@ test('settings of the wrong shape are left out, and a file does not choose the c
   o.settings.audio.master = 'loud';
   o.settings.drive.steer = 0.25;
   o.settings.keys = [1, 2];
-  o.settings.net.server = 'somewhere.else';
+  Object.assign(o.settings.net, { peerjs: 'somewhere.else', open: true, tags: false });
   o.settings.later = 'fine';
   a.import(JSON.stringify(o));
   const S = a.settings;
@@ -350,7 +350,7 @@ test('settings of the wrong shape are left out, and a file does not choose the c
   assert.equal(S.drive.steer, 0.25);
   assert.equal(S.view.camera, 'hood');
   assert.equal(S.keys, null);
-  assert.equal(S.net.server, 'my.server');
+  assert.deepEqual([S.net.peerjs, S.net.open, S.net.tags], ['my.server', false, false]);
   assert.equal(S.later, 'fine');
   const b = new Store(entry, st);
   b.load();

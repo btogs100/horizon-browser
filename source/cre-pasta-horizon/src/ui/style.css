@@ -1117,19 +1117,23 @@ button.item[aria-selected='true']:hover {
 .field > :last-child {
   justify-self: end;
 }
-.field.flip {
+.field.has-switch {
   grid-template-columns: 1fr auto;
 }
-.field.wide {
-  grid-template-columns: 1fr;
-  gap: 0.4rem;
+/* choices take the room they need, and move below the text where that is too much */
+.field.has-seg {
+  display: flex;
+  flex-wrap: wrap;
 }
-.field.wide > .seg {
-  justify-self: stretch;
+.field.has-seg > .l {
+  flex: 1 1 7.5rem;
 }
-.field.wide > .seg button {
-  flex: 1;
-  text-align: center;
+.field.has-seg > .seg {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.photo .field.has-seg {
+  display: grid;
 }
 .seg {
   display: inline-flex;

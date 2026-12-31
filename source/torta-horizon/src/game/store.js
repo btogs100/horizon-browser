@@ -25,7 +25,7 @@ export const DEFAULT_SETTINGS = {
   },
   view: { units: 'kmh', camera: 'chase', minimap: 'turn', hud: 1 },
   access: { colorblind: 'none', subtitles: true, motion: false, text: 1, contrast: false },
-  net: { server: '', listed: true, bump: true, tags: true, fill: true, bumpRace: true, no: 0, last: '' },
+  net: { peerjs: '', open: false, listed: true, bump: true, tags: true, fill: true, bumpRace: true, no: 0, last: '' },
   keys: null,
 };
 const merge = (a, b) => {
@@ -278,9 +278,9 @@ export class Store {
     const p = cleanProfile(o.profile, this.entry);
     this.p = p;
     if (o.settings) {
-      const here = this.settings.net.server;
+      const { peerjs, open } = this.settings.net;
       this.settings = fit(DEFAULT_SETTINGS, o.settings);
-      this.settings.net.server = here; // a file does not decide which server we talk to
+      Object.assign(this.settings.net, { peerjs, open }); // a file does not decide which server we talk to, or who may join us
     }
     this.save();
     return p;

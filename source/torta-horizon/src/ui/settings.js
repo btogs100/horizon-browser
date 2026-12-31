@@ -647,6 +647,7 @@ export function creditsBody(G) {
       [
         ['three.js', 'MIT, three.js authors'],
         ['meshoptimizer decoder', 'MIT, Arseny Kapoulkine and Jasper St. Pierre'],
+        ['PeerJS and its parts', 'MIT, BSD and ISC, Michelle Bu, Eric Zhang and others'],
         ['Shrikhand typeface', 'SIL Open Font License, Jonny Pinhorn'],
         ['Barlow Condensed typeface', 'SIL Open Font License, The Barlow Project Authors'],
       ].map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)]),

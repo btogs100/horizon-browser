@@ -22,21 +22,21 @@ Each entry keeps its own save (`torta-horizon.<entry id>` in localStorage). Sett
 
 ## The files
 
-| File | What it holds |
-| --- | --- |
-| `index.js` | Gathers the files below, plus the start position, starting credits, starter cars, traffic mix and shop sign texts. Optional: `convoy: { words: ['taco', …] }`, the words for convoy codes, three to ten plain lowercase letters each. `news: { title, text }` is told once to players who come back with an older save; raise `TIPS` in `src/game/store.js` when there is something new to say |
-| `region.js` | Coast, biomes, terrain features, rivers, towns, road graph, trails |
-| `roads.baked.js` | Written by `tools/bake-roads.mjs`. Do not edit |
-| `places.js` | Title picture, festival layout, landmarks, beach dressing, shop signs |
-| `places.baked.js` | Written by `tools/bake-places.mjs`. Do not edit |
-| `cars.js` | Car roster with prices, colors, engine sounds and physics numbers |
-| `car-designs.mjs`, `car-designs-more.mjs`, `car-shapes.mjs` | Blueprints for the car bodies and small helpers for drawing them. Read by the model builder only, never by the game |
-| `events.js` | Races and challenges |
-| `calendar.js` | Optional. Names of the time slots and a theme for each weekday: which events it prefers, at what hour, in what weather |
-| `music.js` | Radio stations, race music and menu music |
-| `palette.js` | Sky colors by sun height, weather recipes, water, dust, interface colors |
-| `people.js` | Rivals, market sellers, radio host lines |
-| `assets/*.glb` | Built models |
+| File                                                        | What it holds                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.js`                                                  | Gathers the files below, plus the start position, starting credits, starter cars, traffic mix and shop sign texts. Optional: `convoy: { words: ['taco', …] }`, the words for convoy codes, three to ten plain lowercase letters each. `news: { title, text }` is told once to players who come back with an older save; raise `TIPS` in `src/game/store.js` when there is something new to say |
+| `region.js`                                                 | Coast, biomes, terrain features, rivers, towns, road graph, trails                                                                                                                                                                                                                                                                                                                             |
+| `roads.baked.js`                                            | Written by `tools/bake-roads.mjs`. Do not edit                                                                                                                                                                                                                                                                                                                                                 |
+| `places.js`                                                 | Title picture, festival layout, landmarks, beach dressing, shop signs                                                                                                                                                                                                                                                                                                                          |
+| `places.baked.js`                                           | Written by `tools/bake-places.mjs`. Do not edit                                                                                                                                                                                                                                                                                                                                                |
+| `cars.js`                                                   | Car roster with prices, colors, engine sounds and physics numbers                                                                                                                                                                                                                                                                                                                              |
+| `car-designs.mjs`, `car-designs-more.mjs`, `car-shapes.mjs` | Blueprints for the car bodies and small helpers for drawing them. Read by the model builder only, never by the game                                                                                                                                                                                                                                                                            |
+| `events.js`                                                 | Races and challenges                                                                                                                                                                                                                                                                                                                                                                           |
+| `calendar.js`                                               | Optional. Names of the time slots and a theme for each weekday: which events it prefers, at what hour, in what weather                                                                                                                                                                                                                                                                         |
+| `music.js`                                                  | Radio stations, race music and menu music                                                                                                                                                                                                                                                                                                                                                      |
+| `palette.js`                                                | Sky colors by sun height, weather recipes, water, dust, interface colors                                                                                                                                                                                                                                                                                                                       |
+| `people.js`                                                 | Rivals, market sellers, radio host lines                                                                                                                                                                                                                                                                                                                                                       |
+| `assets/*.glb`                                              | Built models                                                                                                                                                                                                                                                                                                                                                                                   |
 
 The template borrows cars, models, music and people from Costa Sombra. A real entry can do the same at first and replace them one by one.
 
@@ -56,17 +56,17 @@ Meters, with `+x` east, `+z` south and sea level at `y = 0`. The middle of the m
 
 ## events.js
 
-| Field | Meaning |
-| --- | --- |
-| `type` | `circuit`, `sprint`, `street`, `cross` (off-road) or `clock` (timed checkpoints) |
-| `route` / `trail` | Road nodes in order, or the name of a trail |
-| `closed`, `laps` | For circuits |
-| `tier` | 1 to 4. Higher tiers open at higher festival levels. Tier 4 is for finals and never appears in the daily calendar |
-| `hour`, `weather` | Time of day, and optionally fixed weather |
-| `heat` | Suggested performance index. Rivals bring cars near it; the player may bring anything |
-| `ref` | Seconds a good driver needs in a car of that index. Medal times and target times follow from it. To measure it, start the event, type `__torta.autopilot()` in the browser console and wait |
-| `gates` | Number of checkpoints for `clock` events |
-| `pay` | Credits for first place |
+| Field             | Meaning                                                                                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`            | `circuit`, `sprint`, `street`, `cross` (off-road) or `clock` (timed checkpoints)                                                                                                            |
+| `route` / `trail` | Road nodes in order, or the name of a trail                                                                                                                                                 |
+| `closed`, `laps`  | For circuits                                                                                                                                                                                |
+| `tier`            | 1 to 4. Higher tiers open at higher festival levels. Tier 4 is for finals and never appears in the daily calendar                                                                           |
+| `hour`, `weather` | Time of day, and optionally fixed weather                                                                                                                                                   |
+| `heat`            | Suggested performance index. Rivals bring cars near it; the player may bring anything                                                                                                       |
+| `ref`             | Seconds a good driver needs in a car of that index. Medal times and target times follow from it. To measure it, start the event, type `__torta.autopilot()` in the browser console and wait |
+| `gates`           | Number of checkpoints for `clock` events                                                                                                                                                    |
+| `pay`             | Credits for first place                                                                                                                                                                     |
 
 The festival calendar picks three events a day from this list, always at least one that a new player can enter. Without a `calendar.js` every day is an open day.
 
@@ -95,4 +95,4 @@ The builder also stores where the cabin is (`cab`: front end, rear end and half 
 
 ## Name of the game
 
-The series name lives in one place, `src/brand.js`. Change `SERIES` there to rename the game everywhere: window title, menus, logo and photo stamps. `SLUG` is the prefix of the save keys, so changing it hides existing saves.
+The series name lives in one place, `src/brand.js`. Change `SERIES` there to rename the game everywhere: window title, menus, logo and photo stamps. `SLUG` is the prefix of the save keys, so changing it hides existing saves. It is also the name of the game on the PeerJS server: only copies with the same `SLUG` find each other's convoys. `HOME` is the address that invitations lead to when a copy has none of its own, and `PEERJS` holds options for PeerJS, such as a server of your own.

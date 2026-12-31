@@ -1068,6 +1068,24 @@ button.item[aria-selected='true']:hover {
 .field > :last-child {
   justify-self: end;
 }
+.field.has-switch {
+  grid-template-columns: 1fr auto;
+}
+/* choices take the room they need, and move below the text where that is too much */
+.field.has-seg {
+  display: flex;
+  flex-wrap: wrap;
+}
+.field.has-seg > .l {
+  flex: 1 1 7.5rem;
+}
+.field.has-seg > .seg {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.photo .field.has-seg {
+  display: grid;
+}
 .seg {
   display: inline-flex;
   justify-content: flex-end;

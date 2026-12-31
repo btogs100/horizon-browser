@@ -1,17 +1,14 @@
-// Convoys without a browser: messages, clocks, order, race calls, and the relay server. Run with: npm test
+// Convoys without a browser: messages, clocks, order, race calls, and the room of a hosted page. Run with: npm test
+// The direct lines between players have tests of their own in peer.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import cars from '../../src/series/noodle-line/cars.js';
 import events from '../../src/series/noodle-line/events.js';
 import palette from '../../src/series/noodle-line/palette.js';
 import { Convoy, Lobby } from '../../src/net/convoy.js';
-import { RoomLink, SocketLink, LinkError, firstOf, relayUrl, relays } from '../../src/net/link.js';
+import { RoomLink } from '../../src/net/link.js';
 import * as C from '../../src/net/codec.js';
 import { DEFAULT_LIVERY } from '../../src/game/liveries.js';
-import { relay } from '../../server/convoy.mjs';
 
 const entry = { id: 'noodle-line', cars, events, palette };
 const RACE = events.find((e) => e.type === 'circuit');
@@ -464,13 +461,20 @@ test('open convoys are listed once each', async () => {
   L[2].show('elote-002', 1, 'Caro');
   net.run(50);
   assert.deepEqual(L[3].list(), [
-    { code: 'fork-417', names: ['Ana', 'Beto'] },
-    { code: 'elote-002', names: ['Caro'] },
+    { code: 'fork-417', names: ['Ana', 'Beto'], drivers: 2 },
+    { code: 'elote-002', names: ['Caro'], drivers: 1 },
   ]);
   L[2].show(null);
   L[0].ch.set({ convoy: '<script>' });
   net.run(50);
-  assert.deepEqual(L[3].list(), [{ code: 'fork-417', names: ['Beto'] }]);
+  assert.deepEqual(L[3].list(), [{ code: 'fork-417', names: ['Beto'], drivers: 2 }]);
+  L[1].ch.set({ drivers: 1e9 });
+  L[2].ch.set({ convoy: 'fig-003', drivers: 'many', driver: 'Caro', entry: L[2].kin, version: 1 });
+  net.run(50);
+  assert.deepEqual(
+    L[3].list().map((l) => l.drivers),
+    [8, 1],
+  );
 });
 test('the biggest message a member can send still fits', () => {
   const d = Array.from({ length: 24 }, () => ({
@@ -652,7 +656,7 @@ test('two players on a hosted page find each other', async () => {
   await C2[0].enter(L[0], 'fork-417', 20);
   show.show('fork-417', 1, 'Ana');
   await new Promise((r) => setTimeout(r, 30));
-  assert.deepEqual(list.list(), [{ code: 'fork-417', names: ['Ana'] }]);
+  assert.deepEqual(list.list(), [{ code: 'fork-417', names: ['Ana'], drivers: 1 }]);
   assert.equal(await C2[1].enter(L[1], 'fork-417', 20), 1);
   await new Promise((r) => setTimeout(r, 30));
   assert.deepEqual(
@@ -665,136 +669,4 @@ test('two players on a hosted page find each other', async () => {
   C2[0].leave();
   await new Promise((r) => setTimeout(r, 30));
   assert.equal(C2[1].members.size, 0);
-});
-
-test('addresses of the relay, as people type them', () => {
-  const file = { protocol: 'file:', search: '', host: '', hostname: '' },
-    web = { protocol: 'http:', search: '?server=play.example.com:9000', host: '10.0.0.7:8480', hostname: '10.0.0.7' },
-    safe = { protocol: 'https:', search: '', host: 'a.example', hostname: 'a.example' };
-  assert.equal(relayUrl('192.168.1.20', file), 'ws://192.168.1.20:8480/convoy');
-  assert.equal(relayUrl('192.168.1.20:9000', file), 'ws://192.168.1.20:9000/convoy');
-  assert.equal(relayUrl('https://play.example.com', file), 'wss://play.example.com/convoy');
-  assert.equal(relayUrl('play.example.com', safe), 'wss://play.example.com/convoy');
-  assert.equal(relayUrl('ftp://x', file), null);
-  assert.equal(relayUrl('not an address', file), null);
-  assert.deepEqual(relays('', '', file), ['ws://localhost:8480/convoy']);
-  assert.deepEqual(relays('old.example', '', web), ['ws://play.example.com:9000/convoy'], 'an address in the link decides');
-  assert.deepEqual(relays('old.example', '', { ...web, search: '' }), [
-    'ws://old.example:8480/convoy',
-    'ws://10.0.0.7:8480/convoy',
-  ]);
-  assert.deepEqual(relays('', '', safe), ['wss://a.example/convoy']);
-});
-const until = async (f, ms = 3000) => {
-  for (const t = Date.now(); Date.now() - t < ms;) {
-    if (f()) return;
-    await new Promise((r) => setTimeout(r, 10));
-  }
-  assert.fail('waited too long for ' + f);
-};
-test('friends end up on the same relay: the best address wins, not the fastest', async () => {
-  const link = (name, ms, code) => ({
-    name,
-    open: () => new Promise((ok, no) => setTimeout(() => (code ? no(new LinkError(code)) : ok()), ms)),
-    close() {
-      this.closed = true;
-    },
-  });
-  const pick = async (...L) => {
-    const l = await firstOf(L, 1000, 60);
-    assert.ok(L.every((q) => q === l || q.closed));
-    return l.name;
-  };
-  assert.equal(await pick(link('mine', 25), link('other', 2)), 'mine');
-  assert.equal(await pick(link('mine', 15, 'unreachable'), link('other', 2)), 'other');
-  assert.equal(await pick(link('silent', 400), link('other', 2)), 'other');
-  await assert.rejects(firstOf([link('a', 5, 'unreachable'), link('b', 2, 'refused')], 1000), { code: 'refused' });
-});
-test('the relay: hello, news, a broken line, and goodbye', async () => {
-  const S = await relay({ port: 0, host: '127.0.0.1', grace: 2500 }),
-    url = `ws://127.0.0.1:${S.port}/convoy`,
-    a = new SocketLink(url),
-    b = new SocketLink(url);
-  try {
-    await Promise.all([a.open(), b.open()]);
-    assert.notEqual(a.id, b.id);
-    const ca = await a.join('cv1.x-1'),
-      cb = await b.join('cv1.x-1');
-    ca.set({ p: [1, 2], r: null });
-    ca.set({ n: 'Ana' });
-    await until(() => cb.peers.get(a.id)?.n === 'Ana');
-    assert.deepEqual(cb.peers.get(a.id).p, [1, 2]);
-    ca.set({ p: null });
-    await until(() => !('p' in cb.peers.get(a.id)));
-    // the line breaks: the same member is back before anybody notices
-    const was = a.id;
-    let gone = 0;
-    cb.peer = (id, d) => (gone += d ? 0 : 1);
-    a.ws.close(4000);
-    await until(() => a.state === 'lost');
-    ca.set({ n: 'Ana again' });
-    await until(() => a.state === 'ready' && cb.peers.get(was)?.n === 'Ana again', 5000);
-    assert.equal(a.id, was);
-    assert.equal(gone, 0);
-    a.close();
-    await until(() => gone === 1);
-    b.close();
-    await until(() => !S.rooms.size);
-  } finally {
-    a.close();
-    b.close();
-    await S.close();
-  }
-});
-test('the relay refuses what does not belong there', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-'));
-  fs.writeFileSync(path.join(dir, 'index.html'), '<p>game');
-  fs.writeFileSync(path.join(dir, '..', path.basename(dir) + '-secret.txt'), 'secret');
-  const S = await relay({ port: 0, host: '127.0.0.1', files: dir, limits: { seats: 2, own: 200 } }),
-    url = `ws://127.0.0.1:${S.port}/convoy`,
-    web = `http://127.0.0.1:${S.port}`;
-  try {
-    const L = await Promise.all([0, 1, 2].map(() => new SocketLink(url).open()));
-    const [a, b] = [await L[0].join('cv1.y'), await L[1].join('cv1.y')];
-    await assert.rejects(L[2].join('cv1.y'), { code: 'full' });
-    await assert.rejects(
-      Promise.race([
-        L[2].join('../etc'),
-        new Promise((_, no) => setTimeout(no, 400, Object.assign(new Error(), { code: 'silence' }))),
-      ]),
-      { code: 'silence' },
-    );
-    a.set({ n: 'x'.repeat(500) });
-    a.set({ n: 'x'.repeat(500), k: 1 });
-    await new Promise((r) => setTimeout(r, 150));
-    a.set({ n: 'ok' });
-    await until(() => b.peers.get(L[0].id)?.n === 'ok');
-    assert.equal(b.peers.get(L[0].id).k, undefined);
-    L.forEach((l) => l.close());
-    const { WebSocket: WS } = await import('ws');
-    const opens = (o) =>
-      new Promise((r) => {
-        const w = new WS(url, { origin: o });
-        w.on('open', () => (w.close(), r(true)));
-        w.on('error', () => r(false));
-      });
-    assert.equal(await opens('https://evil.example'), false);
-    assert.equal(await opens(web), true);
-    assert.equal(await opens('null'), true);
-    assert.equal(await (await fetch(web + '/')).text(), '<p>game');
-    const http = await import('node:http');
-    const raw = (p) =>
-      new Promise((r) => http.get({ host: '127.0.0.1', port: S.port, path: p }, (q) => (q.resume(), r(q.statusCode))));
-    for (const p of [
-      `/../${path.basename(dir)}-secret.txt`,
-      `/%2e%2e/${path.basename(dir)}-secret.txt`,
-      '/..%2f..%2fetc%2fpasswd',
-      '/nope.js',
-    ])
-      assert.equal(await raw(p), 404, p);
-  } finally {
-    await S.close();
-    fs.rmSync(dir, { recursive: true });
-    fs.rmSync(dir + '-secret.txt');
-  }
 });

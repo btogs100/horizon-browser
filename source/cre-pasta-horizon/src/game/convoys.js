@@ -1,11 +1,12 @@
 // Puts a convoy on the road: tells the others where our car is, shows theirs, shares the sky with them, and runs races together.
 import { Convoy, Lobby } from '../net/convoy.js';
-import { RoomLink, SocketLink, firstOf, relays, relayUrl } from '../net/link.js';
+import { RoomLink } from '../net/link.js';
+import { PeerLink, peerServer, serverText } from '../net/peer.js';
 import { RemoteCars } from '../net/remote.js';
 import { packCar, packRec, packAids, packRace, packRival, F, STAGE, SEATS, CODE } from '../net/codec.js';
 import { TYPES } from './courses.js';
 import { DEFAULT_LIVERY } from './liveries.js';
-import { RELAY } from '../brand.js';
+import { SLUG, HOME, PEERJS } from '../brand.js';
 import { rate } from '../vehicle/physics.js';
 import { wrapPi } from '../core/math.js';
 
@@ -18,8 +19,13 @@ export class Convoys {
     this.g = game;
     this.pace = pace;
     this.status = 'off'; // off, looking, ready, entering, in
-    this.problem = null; // absent, unreachable, refused, full, lost
+    this.problem = null; // what went wrong last: a code of LinkError, 'address' or 'lost'
     this.link = this.lobby = this.c = null;
+    this.S.open = false; // a convoy is only open to strangers when the player has just said so
+    // the PeerJS server to use: the one from the invitation, the one the player has typed before, or '' for the usual one
+    this.server = new URLSearchParams(location.search).get('peerjs') || this.S.peerjs;
+    this.busy = false; // joining, or reading the list
+    this.found = null; // open convoys, once the player has asked for them; 'silent' when nobody answered
     this.changed = () => {}; // the open menu page listens here
     this.stage = 0;
     this.last = { t: -1e9, x: 0, z: 0 };
@@ -57,30 +63,37 @@ export class Convoys {
   }
 
   // --- finding each other
-  /** Looks for a way to reach other players. address: what the player typed, if anything. */
+  /** Whether players connect straight to each other. On claude.ai they cannot: pages there may only use the room of that page. */
+  get direct() {
+    return !RoomLink.here();
+  }
+  /** Gets ready to meet other players. address: another PeerJS server, if the player has typed one. */
   async open(address = null) {
     if (this.link) return true;
     if (this.opening) return this.opening;
-    const typed = address && relayUrl(address);
-    const list = RoomLink.here()
-      ? [new RoomLink()]
-      : (typed ? [typed] : relays(this.S.server, RELAY)).map((u) => new SocketLink(u));
+    const at = (address ?? this.server).trim(),
+      server = at ? peerServer(at) : PEERJS;
+    if (!server) {
+      this._to('off', 'address');
+      return false;
+    }
+    const l = (this.dialing = this.direct ? new PeerLink({ game: SLUG, server }) : new RoomLink());
     this._to('looking');
     this.opening = (async () => {
       try {
-        const l = await firstOf(list, 4000);
+        await l.open();
         l.changed = (s) => this._line(s);
         this.link = l;
-        if (typed) this.S.server = address.trim();
+        if (address != null) this.server = this.S.peerjs = at;
         this.lobby = new Lobby(await l.join('lobby'), this.g.entry);
         this.lobby.changed = () => this.changed();
         this._to('ready');
         return true;
       } catch (e) {
-        const l = this.link;
+        const had = this.link;
         this.link = this.lobby = null;
-        l?.close();
-        this._to('off', e.code || 'unreachable');
+        if (had || this.direct) l.close();
+        this._to('off', e.code === 'closed' ? null : e.code || 'unreachable');
         return false;
       }
     })();
@@ -90,13 +103,37 @@ export class Convoys {
       this.opening = null;
     }
   }
-  /** Lets go of the connection, to try another address. */
-  close() {
-    if (this.on) this.leave();
-    this.lobby?.leave();
-    this.link?.close();
+  /** Changes our mind while it is still looking for the others. */
+  stop() {
+    if (this.busy) this.dialing?.close();
+  }
+  /** Hangs up when nobody needs the line: no convoy, no connections. The room of a hosted page costs nothing and stays. */
+  rest() {
+    const l = this.link;
+    if (l?.kind !== 'peer' || this.on || this.busy) return;
     this.link = this.lobby = null;
-    this._to('off');
+    l.changed = () => {};
+    l.close();
+    if (this.status === 'ready') this._to('off', this.problem === 'lost' ? null : this.problem);
+  }
+  /** What went wrong, in words. */
+  trouble() {
+    const own = this.dialing?.server?.host;
+    const T = {
+      full: `That convoy is full. ${SEATS} drivers fit in one.`,
+      refused: 'That did not work. Try again in a moment.',
+      ...(this.direct
+        ? {
+            absent: 'This browser does not allow direct connections (WebRTC), and convoys need them.',
+            unreachable: `The PeerJS server ${own ? `at ${own} ` : ''}does not answer. Check your internet connection, or try again in a minute.`,
+            address: 'That is not an address. It looks like play.example.com or 192.168.1.20:9000.',
+            silent: 'Nobody answers in that convoy right now. If your friends are in it, try again in a minute.',
+            blocked:
+              'The convoy is there, but your network and theirs do not let you connect directly. Another network often helps, like the hotspot of a phone.',
+          }
+        : { absent: 'Convoys here are for the people the owner of this page has invited, signed in to Claude.' }),
+    };
+    return T[this.problem] || 'The connection could not be made. It may work in a moment.';
   }
   _line(state) {
     const U = this.g.ui;
@@ -110,7 +147,7 @@ export class Convoys {
     } else {
       this.link = this.lobby = null;
       this.status = 'off';
-      this.problem = 'refused';
+      this.problem = this.direct ? null : 'refused';
     }
     this.changed();
   }
@@ -125,16 +162,23 @@ export class Convoys {
     return this._join(code);
   }
   async _join(code) {
-    if (this.status === 'entering' || !(await this.open())) return false;
+    if (this.busy) return false;
     if (this.on) this.leave();
-    this._to('entering');
-    const c = (this.c = new Convoy({ entry: this.g.entry, me: () => this._me(), pace: this.pace, on: this._listen() }));
+    this.busy = true;
     try {
+      if (!(await this.open())) return false;
+      this._to('entering');
+      const c = (this.c = new Convoy({ entry: this.g.entry, me: () => this._me(), pace: this.pace, on: this._listen() }));
       let n = 0;
-      for (let i = 0; i < 4; i++) {
-        n = await c.enter(this.link, code || this._code());
-        if (code || !n) break;
-        c._drop(); // somebody is already using this code
+      for (let i = 0; ; i++) {
+        try {
+          n = await c.enter(this.link, code || this._code(), undefined, !code);
+        } catch (e) {
+          if (code || e.code !== 'taken' || i > 5) throw e;
+          continue; // somebody is already using this code
+        }
+        if (code || !n || i > 2) break;
+        c._drop();
       }
       if (!n) c.setSky(this.g.w.engine.hour, this.g.w.engine.sky.weather, Math.round(this.g.story.snow()));
       this.S.last = c.code;
@@ -158,15 +202,21 @@ export class Convoys {
       return true;
     } catch (e) {
       this.c = null;
-      this._to(this.link ? 'ready' : 'off', e.code || 'refused');
+      this.busy = false;
+      this.problem = e.code === 'closed' ? null : e.code || 'refused';
+      this.rest();
+      this._to(this.link ? 'ready' : 'off', this.problem);
       return false;
+    } finally {
+      this.busy = false;
+      this.changed();
     }
   }
   leave() {
     this.back = null;
     if (this.on) this.c.leave();
   }
-  /** The host closed the convoy on us, which can happen after a break in the line: ask for our place again before giving up. */
+  /** We have lost the convoy, which can happen after a long break in the line: ask for our place again before giving up. */
   async _return(code) {
     const U = this.g.ui,
       mine = (this.back = {});
@@ -174,7 +224,7 @@ export class Convoys {
     for (const ms of [1200, 3000, 7000]) {
       await new Promise((r) => setTimeout(r, ms));
       if (this.back !== mine) return; // the player has moved on
-      if (!this.link) break;
+      if (!this.direct && !this.link) break;
       if (await this._join(code)) return;
       if (this.problem === 'full') break;
     }
@@ -182,6 +232,7 @@ export class Convoys {
       U.toast('The convoy has ended', 'The connection was closed.', { icon: 'convoy', kind: 'bad', sec: 6 });
   }
   _clean() {
+    this.S.open = false;
     this.cars?.clear();
     this.slots.clear();
     this.stage = 0;
@@ -190,7 +241,8 @@ export class Convoys {
     this._hash('');
     this.g.ui.hud?.call(null);
     if (['free', 'hub'].includes(this.g.state)) this.g.story.sync(false); // back to our own snow
-    this.link ? this._to('ready') : this._to('off', this.problem);
+    this.rest();
+    this.link ? this._to('ready') : this._to('off', this.direct ? null : this.problem);
   }
   /** The code travels in the address, so a copied link brings people right into the convoy. */
   _hash(code) {
@@ -201,26 +253,47 @@ export class Convoys {
       if (code || location.hash) location.hash = code;
     }
   }
-  /** The address to send to friends, or null when this page has none that would work for them. */
+  /** The address to send to friends, or null when there is none that would work for them. */
   address() {
-    if (this.link?.kind !== 'relay' || !this.on) return null;
-    const mine = /^(localhost|127\.|\[::1\])/;
-    if (this.link.home && (!/^http/.test(location.protocol) || mine.test(location.hostname)))
-      return this.link.home + '#' + this.c.code;
-    if (!/^http/.test(location.protocol) || mine.test(location.hostname)) return null;
-    const u = new URL(location.href),
-      r = new URL(this.link.url);
-    u.searchParams.delete('server');
-    if (r.host !== u.host) u.searchParams.set('server', r.host);
+    const l = this.link;
+    if (l?.kind !== 'peer' || !this.on) return null;
+    const here = /^https?:$/.test(location.protocol) && !/^(localhost|127\.|\[::1\])/.test(location.hostname),
+      u = new URL(here ? location.href : HOME);
+    u.searchParams.delete('peerjs');
+    if (l.server.host && l.server !== PEERJS) {
+      if (!l.server.secure && u.protocol === 'https:') return null; // a page with a certificate may only talk to servers with one
+      u.searchParams.set('peerjs', serverText(l.server));
+    }
     u.hash = this.c.code;
     return u.href;
   }
+  /** Shows our convoy to everybody, if the player wants that. */
   _list() {
-    if (this.on) this.lobby?.show(this.S.listed ? this.c.code : null, this.c.members.size + 1, this.name());
+    if (!this.on) return;
+    const show = this.link?.kind === 'peer' ? this.S.open : this.S.listed;
+    this.lobby?.show(show ? this.c.code : null, this.c.members.size + 1, this.name());
   }
-  /** Convoys that are open to everybody on this server or this page. */
+  /** Asks for the open convoys of all players. That takes a short call to one of them, so it only happens when the player wants it. */
+  async look() {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      if (!(await this.open())) return;
+      await this.lobby.look();
+      this.found = this.lobby.list();
+      this.problem = null;
+    } catch (e) {
+      this.found = e.code === 'closed' ? null : 'silent';
+    } finally {
+      this.busy = false;
+      this.rest();
+      this.changed();
+    }
+  }
+  /** Open convoys: on a hosted page those of everybody who has it open, otherwise what the last look has found. */
   listed() {
-    return (this.lobby?.list() || []).filter((l) => l.code !== this.c?.code);
+    const L = this.direct ? this.found : this.lobby?.list();
+    return (Array.isArray(L) ? L : []).filter((l) => l.code !== this.c?.code);
   }
   /** Offers the convoy from the link, once the player is somewhere they can say yes. */
   invitation() {

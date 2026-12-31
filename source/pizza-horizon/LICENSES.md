@@ -4,19 +4,22 @@ The game itself (source code, models, textures, music, sounds, texts and artwork
 
 Everything from other people that ships inside the built game:
 
-| Component | Version | Used for | License |
-| --- | --- | --- | --- |
-| three.js, with its `GLTFLoader` and `SunLight` add-ons | 0.188.0 | 3D rendering | MIT |
-| meshoptimizer decoder (WebAssembly) | 1.3.0 | Unpacking the models | MIT |
-| meshoptimizer reference decoder (JavaScript), `src/vendor/meshopt-decoder-js.js` | 1.3.0 | The same, where WebAssembly is blocked | MIT |
-| Alfa Slab One | 6.0.0 (@fontsource/alfa-slab-one) | Logo and big numbers | SIL Open Font License 1.1 |
-| National Park | 6.0.0 (@fontsource/national-park) | Text | SIL Open Font License 1.1 |
+| Component                                                                        | Version                           | Used for                                           | License                   |
+| -------------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------- | ------------------------- |
+| three.js, with its `GLTFLoader` and `SunLight` add-ons                           | 0.188.0                           | 3D rendering                                       | MIT                       |
+| meshoptimizer decoder (WebAssembly)                                              | 1.3.0                             | Unpacking the models                               | MIT                       |
+| meshoptimizer reference decoder (JavaScript), `src/vendor/meshopt-decoder-js.js` | 1.3.0                             | The same, where WebAssembly is blocked             | MIT                       |
+| PeerJS                                                                           | 1.5.5                             | Direct connections between the players of a convoy | MIT                       |
+| webrtc-adapter, part of PeerJS                                                   | 9.0.6                             | Differences between browsers                       | BSD 3-Clause License      |
+| sdp, part of PeerJS                                                              | 3.2.3                             | The same                                           | MIT                       |
+| peerjs-js-binarypack and EventEmitter3, parts of PeerJS                          | 2.1.0 and 4.0.7                   | Packing messages, passing on events                | MIT                       |
+| MessagePack, part of PeerJS                                                      | 2.8.0                             | Packing messages                                   | ISC License               |
+| Alfa Slab One                                                                    | 6.0.0 (@fontsource/alfa-slab-one) | Logo and big numbers                               | SIL Open Font License 1.1 |
+| National Park                                                                    | 6.0.0 (@fontsource/national-park) | Text                                               | SIL Open Font License 1.1 |
 
 There are no third-party 3D models, textures, images, sound samples or music tracks in the game.
 
-The convoy server (`server/convoy.mjs`) uses ws 8.23.4 (MIT). It is installed with npm and is not part of the built game.
-
-Tools that run only while building or testing, and are not part of the built game: Vite 8.4.5 (MIT), vite-plugin-singlefile 2.3.4 (MIT), glTF Transform 4.5.1 (MIT), three-mesh-bvh 0.10.1 (MIT), Prettier 3.10.3 (MIT).
+Tools that run only while building or testing, and are not part of the built game: Vite 8.4.5 (MIT), vite-plugin-singlefile 2.3.4 (MIT), glTF Transform 4.5.1 (MIT), three-mesh-bvh 0.10.1 (MIT), Prettier 3.10.3 (MIT), and `peer` 1.0.2 (MIT), the PeerJS server.
 
 ## License texts
 
@@ -28,9 +31,13 @@ Copyright © 2010-2026 three.js authors. MIT License, text below.
 
 Copyright (c) 2016-2026 Arseny Kapoulkine. The JavaScript reference decoder is by Jasper St. Pierre. MIT License, text below.
 
-### ws
+### PeerJS
 
-Copyright (c) 2011 Einar Otto Stangvik. Copyright (c) 2013 Arnout Kazemier and contributors. Copyright (c) 2016 Luigi Pinca and contributors. MIT License, text below.
+PeerJS: Copyright (c) 2015 Michelle Bu and Eric Zhang, http://peerjs.com. peerjs-js-binarypack: Copyright (c) 2012 Eric Zhang, http://binaryjs.com. sdp: Copyright (c) 2017 Philipp Hancke. EventEmitter3: Copyright (c) 2014 Arnout Kazemier. MIT License, text below.
+
+webrtc-adapter: Copyright (c) 2014, The WebRTC project authors. All rights reserved. Copyright (c) 2018, The adapter.js project authors. All rights reserved. BSD 3-Clause License, text below.
+
+MessagePack: Copyright 2019 The MessagePack Community. ISC License, text below.
 
 ### Alfa Slab One
 
@@ -60,6 +67,46 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+```
+
+### BSD 3-Clause License
+
+```
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of Google nor the names of its contributors may
+    be used to endorse or promote products derived from this software
+    without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### ISC License
+
+```
+Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
 ### SIL Open Font License 1.1

@@ -9,6 +9,8 @@ Open-world racing games that run in the browser. The hub page is at https://btog
 | Cre-Pasta Horizon .2 | The Noodle Line, a made-up stretch of southern Europe, half in France and half in Italy | Playable | `cre-pasta-horizon/` |
 | .3, .4, .6 | | Coming | |
 
+Up to eight friends can drive together. Their browsers connect directly with [PeerJS](https://peerjs.com), so there is no game server to keep running.
+
 ## Layout
 
 - `index.html`: the hub

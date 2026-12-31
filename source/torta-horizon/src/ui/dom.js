@@ -99,5 +99,13 @@ export function seg(options, value, on, label) {
   draw(value);
   return box;
 }
-export const field = (label, control, note) =>
-  h('div', { class: 'field' }, h('div', { class: 'l' }, label, note ? h('small', {}, note) : null), control);
+/** A row of a form: what it is about on the left, its control on the right. */
+export const field = (label, control, note) => {
+  const kind = ['switch', 'seg'].find((k) => control.classList?.contains(k));
+  return h(
+    'div',
+    { class: kind ? `field has-${kind}` : 'field' },
+    h('div', { class: 'l' }, label, note ? h('small', {}, note) : null),
+    control,
+  );
+};

@@ -112,20 +112,23 @@ export class Convoy {
   }
 
   // --- coming and going
-  /** Enters a convoy, or opens it when nobody is there. Resolves with the number of members found. Fails with code 'full'. */
-  async enter(link, code, settle = 1500) {
+  /**
+   * Enters a convoy, or opens it when nobody is there. Resolves with the number of members found. fresh: only if nobody is there.
+   * Fails with 'full', and with whatever goes wrong on the link.
+   */
+  async enter(link, code, settle = link.settle ?? 1500, fresh = false) {
     const wait = (ms) => ms && new Promise((r) => setTimeout(r, ms)),
       full = () => Object.assign(new Error('full'), { code: 'full' });
     this._clean();
     this.link = link;
     try {
-      this.slow = await link.join(`cv${PROTO}.${code}.s`);
+      this.slow = await link.join(`cv${PROTO}.${code}.s`, { seats: SEATS, fresh });
       this.slow.ended = () => this._over('gone');
       this.slow.peer = (id, d) => this._slow(id, d);
       for (const [id, d] of this.slow.peers) this._slow(id, d);
       await wait(settle); // the others answer one after the other
       if (this.members.size >= SEATS) throw full();
-      this.fast = await link.join(`cv${PROTO}.${code}`);
+      this.fast = await link.join(`cv${PROTO}.${code}`, { fast: true });
       this.fast.ended = () => this._over('gone');
       this.fast.peer = (id, d) => this._fast(id, d);
       for (const [id, d] of this.fast.peers) this._fast(id, d);
@@ -441,7 +444,7 @@ export class Convoy {
   }
 }
 
-/** The list of convoys that anybody on the same link may join. */
+/** The list of convoys that anybody may join: on a hosted page those of everybody who has it open, between peers those of all players. */
 export class Lobby {
   constructor(channel, entry) {
     this.ch = channel;
@@ -460,15 +463,21 @@ export class Lobby {
         : { convoy: null, drivers: null, driver: null, entry: null, version: null },
     );
   }
+  /** Fetches the list, on a link where it does not come by itself. */
+  look() {
+    return this.ch.look?.();
+  }
+  /** Open convoys: { code, names of those who show it, drivers } */
   list() {
     const L = new Map();
     for (const d of this.ch.peers.values()) {
       if (!d || d.version !== PROTO || d.entry !== this.kin || typeof d.convoy !== 'string' || !CODE.test(d.convoy)) continue;
-      const c = L.get(d.convoy) || { code: d.convoy, names: [] };
+      const c = L.get(d.convoy) || { code: d.convoy, names: [], drivers: 1 };
       if (c.names.length < SEATS) c.names.push(cleanName(d.driver));
+      c.drivers = Math.max(c.drivers, c.names.length, Number.isFinite(d.drivers) ? Math.min(SEATS, Math.round(d.drivers)) : 1);
       L.set(d.convoy, c);
     }
-    return [...L.values()].sort((a, b) => b.names.length - a.names.length);
+    return [...L.values()].sort((a, b) => b.drivers - a.drivers);
   }
   leave() {
     this.ch.leave();

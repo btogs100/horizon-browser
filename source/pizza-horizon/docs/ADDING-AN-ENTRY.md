@@ -4,7 +4,7 @@ An entry is a folder of data in `src/series/`. The engine in `src/world`, `src/r
 
 There is a complete small example in `src/series/_template`. It is a 4 km island with one town, seven roads, one trail, five events, one champion and one barrier. Run the game and open `http://localhost:5180/?entry=_template` to drive on it.
 
-Every game of the series so far is a project of its own. To start one, copy this whole folder, change `SERIES` and `SLUG` in `src/brand.js` and the texts in `index.html`, and then follow the steps below.
+Every game of the series so far is a project of its own. To start one, copy this whole folder, change `SERIES`, `SLUG` and `HOME` in `src/brand.js` and the texts in `index.html`, and then follow the steps below.
 
 ## Steps
 
@@ -127,4 +127,4 @@ Everything in this game was made for it, and the series only works if that stays
 
 ## Name of the game
 
-The series name lives in one place, `src/brand.js`. Change `SERIES` there to rename the game everywhere: window title, menus, logo and photo stamps. `SLUG` is the prefix of the save keys, so changing it hides existing saves.
+The series name lives in one place, `src/brand.js`. Change `SERIES` there to rename the game everywhere: window title, menus, logo and photo stamps. `SLUG` is the prefix of the save keys, so changing it hides existing saves. It is also the name of the game on the PeerJS server: only copies with the same `SLUG` find each other's convoys. `HOME` is the address that invitations lead to when a copy has none of its own, and `PEERJS` holds options for PeerJS, such as a server of your own.

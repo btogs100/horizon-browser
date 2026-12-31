@@ -59,6 +59,7 @@ footer p{max-width:44rem}
 .pics figcaption{padding-top:.4rem}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:3rem}
 .cols h2{font-size:2.1rem;margin-bottom:.6rem}
+.cols p+h2{margin-top:2.2rem}
 dl{display:grid;grid-template-columns:auto 1fr;gap:.25rem 1.4rem;margin:0}dt{font-weight:700}dd{margin:0}
 
 /* Pizza Horizon: the page starts with the real way up the mountain, from the plains to the oven */

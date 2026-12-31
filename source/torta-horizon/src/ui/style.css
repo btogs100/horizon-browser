@@ -902,6 +902,9 @@ button.shop:last-of-type .ic {
 .field > :last-child {
   justify-self: end;
 }
+.field.has-switch {
+  grid-template-columns: 1fr auto;
+}
 .wall:not(.x) .plain .field {
   border-color: rgba(255, 255, 255, 0.22);
 }

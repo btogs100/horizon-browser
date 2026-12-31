@@ -474,7 +474,7 @@ export class Game {
     this.audio.tune(this.settings.audio.station);
     this.wx = 200 + Math.random() * 200;
     this.convoys.sky();
-    this.convoys.invitation();
+    if (!this.fresh) this.convoys.invitation(); // a new player gets to know the place first
   }
   openHub(tab) {
     if (this.state === 'race') return this.pauseRace();

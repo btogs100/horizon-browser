@@ -479,7 +479,7 @@ export class Game {
     this.audio.tune(this.settings.audio.station);
     this.wx = 200 + Math.random() * 200;
     this.convoys.sky();
-    this.convoys.invitation();
+    if (!this.fresh) this.convoys.invitation(); // a new player gets to know the place first
     this._stuck();
   }
   /** On the far side of a barrier, for example after a convoy has ended there: offer a way back, once. */

@@ -77,38 +77,39 @@ Clear skies and summer storms come to both countries. The mistral blows on the F
 
 Up to eight players share the roads, the weather, the snow line and the time of day. They see each other's cars and paint, on the map too, can touch or not as they like, send short messages, and race each other. In a convoy the events of every town are open for everybody. Open the Convoy page in the menu to start one, to join one from the list, or to join with a code such as `basil-417`.
 
-There are two ways to connect, and the game picks the one that fits:
+Nobody has to run a server for it. The browsers of the players connect straight to each other, peer to peer, with [PeerJS](https://peerjs.com):
 
-**On claude.ai.** When the game is opened as an artifact, convoys use the connection of that page. It works for the owner and for people the owner has invited, signed in to Claude. Whoever opens a public link can play alone.
+1. Open the game on the web, at https://btogs100.github.io/horizon-browser/cre-pasta-horizon/play/, or open any other copy of it. A file on your disk works too.
+2. Choose "Start a convoy" on the Convoy page, then "Copy link", and send the link to your friends. It leads right into your convoy. Those who have the game open already can type the code instead.
 
-**With your own copy.** One of you runs a small server that comes with the game. It hands out the game as well, so friends only need the address it prints:
-
-```
-npm install
-npm run build:single
-npm run convoy
-```
-
-The address with "same network" works for everybody at home or at the same LAN party. "Copy link" on the Convoy page gives an address that leads straight into your convoy. If you already have the game open from somewhere else, for example through `npm run dev`, type the address of the server on the Convoy page.
-
-For friends in other places, run the same command on a computer they can reach: a rented server, or yours with port 8480 forwarded. Options are environment variables:
-
-| Option                        | Meaning                                                     |
-| ----------------------------- | ----------------------------------------------------------- |
-| `PORT=8480`                   | Port to listen on                                           |
-| `HOST=0.0.0.0`                | Address to listen on. `127.0.0.1` keeps it to this computer |
-| `TLS_CERT`, `TLS_KEY`         | Certificate files, to serve `https` and `wss` directly      |
-| `ORIGINS=https://example.com` | Other web pages that may connect, separated by commas       |
-
-A game that was loaded over `https`, for example from GitHub Pages, can only talk to a server with a certificate. Set the two TLS options or put a web server such as Caddy or nginx in front, allow the page with `ORIGINS`, and write the address into `RELAY` in `src/brand.js` before you build.
+"Open to everyone" puts the convoy on a list that all players of this game can read. "Look for open convoys" shows that list.
 
 Good to know:
 
-- The server only passes messages on. It stores nothing and has no accounts, so anybody who has the address and the code can join. The others in a convoy see the driver name, the car and where it is. "Hide" on the Convoy page takes somebody off your roads.
+- **Your internet address.** Players who connect directly can find out each other's internet address (IP). Give links and codes to people you trust, and only turn on "Open to everyone" if you like to meet strangers. The game connects to nobody until you start, join or look for a convoy, and it hangs up when you leave.
+- **Who introduces the players.** A PeerJS server does, by default the free public one of the PeerJS project (0.peerjs.com). It learns the code of the convoy and the addresses of the computers, but nothing about the game. A STUN server, by default one from Google, tells each browser its own address. If the PeerJS server goes down, a running convoy drives on, but nobody new can join until it is back.
+- **Networks that do not cooperate.** Some mobile networks, companies and schools do not let direct connections through. When two members of a convoy cannot reach each other, another one who can reach both passes their messages on. When there is nobody like that, the game says so, and another network often helps.
+- **On claude.ai.** A page that is opened there as an artifact may not connect to other computers. Convoys use the connection of that page instead. They work for the owner and for people the owner has invited, signed in to Claude, and do not meet the convoys on the web.
+- Whoever has the code can join. The others in a convoy see the driver name, the car and where it is. "Hide" on the Convoy page takes somebody off your roads.
 - Traffic, pedestrians and things you knock over are different for each player. Nobody can pause a race that is shared.
 - Hill climbs become races with a common start. Races against the cooks, against the boat and the cheese, and "Beat the clock" events are for one player.
 - Whoever calls a race drives its rivals for everybody. If that player leaves, the others race on without them.
 - Everybody needs the same version of the game. Players whose versions have different cars see each other in the list, but not on the road.
+
+### With a PeerJS server of your own
+
+At a LAN party without internet, or to be independent of the public server, one of you runs the server that introduces the players. In the project folder:
+
+```
+npm install
+npm run peerjs                 # the PeerJS server, on port 9000
+npm run build
+npm run preview -- --host      # hands out the game in the same network
+```
+
+The last command prints addresses such as `http://192.168.1.20:4173/`. Add the PeerJS server to it, and everybody who opens the result uses your server: `http://192.168.1.20:4173/?peerjs=192.168.1.20:9000`. "Copy link" keeps that part. When a server does not answer, the Convoy page asks for another address as well.
+
+A copy of the game that was loaded over `https` can only talk to a server with a certificate (`npm run peerjs -- --sslkey key.pem --sslcert cert.pem`). To make your server the usual one, or to add a TURN server that carries the messages where direct connections are not possible, fill in `PEERJS` in `src/brand.js` before you build.
 
 ## What there is to do
 
@@ -137,7 +138,7 @@ Settings > Graphics has presets from Low to Ultra, and an automatic resolution t
 npm test
 ```
 
-runs without a screen. It covers the economy, market, wheel, calendar, saves and car physics, drives every car on asphalt and dirt, checks the world for ground above roads, steps in junctions and trees on trails, plays the story from the first page to the last in three different orders, checks that every race can be reached and that no barrier stands on a course, lets the computer drive every event from start to finish, makes every delivery in the slowest car, drives everyday traffic around obstacles, and runs whole convoys over slow and lossy pretend lines and over the real server.
+runs without a screen. It covers the economy, market, wheel, calendar, saves and car physics, drives every car on asphalt and dirt, checks the world for ground above roads, steps in junctions and trees on trails, plays the story from the first page to the last in three different orders, checks that every race can be reached and that no barrier stands on a course, lets the computer drive every event from start to finish, makes every delivery in the slowest car, drives everyday traffic around obstacles, and runs whole convoys on a pretend internet with slow lines, broken lines, blocked networks and computers that fall asleep.
 
 `tools/test/e2e.mjs` plays the whole loop in a real browser through the real interface: start, drive, finish an event, earn credits, buy a car on the market, flip the crepe, save, reload, import. It needs Playwright and a running dev server:
 
@@ -147,7 +148,7 @@ npm run dev                 # in another terminal
 node tools/test/e2e.mjs     # or give it the address of a finished build
 ```
 
-`tools/test/e2e-convoy.mjs` does the same for two players in two browser windows: one starts a convoy, the other joins, they meet on the road, race to the finish and have to see the same result. It starts its own server and needs `npm run build:single` first.
+`tools/test/e2e-convoy.mjs` does the same for two players in two browser windows: one starts a convoy, the other joins, they meet on the road, race to the finish and have to see the same result. Then one of them leaves, comes back with the link, and the other one goes. The windows connect with WebRTC, as they do in real life, and the test brings its own PeerJS server. It needs `npm run build:single` first.
 
 ## How it is put together
 
@@ -159,14 +160,13 @@ node tools/test/e2e.mjs     # or give it the address of a finished build
 | `src/vehicle` | The driving model                                                                     |
 | `src/game`    | Rules: races, rivals, story, traffic, economy, market, calendar, saves                |
 | `src/net`     | Convoys: messages, clocks, race calls, the cars of others                             |
-| `server`      | The small server for convoys                                                          |
 | `src/audio`   | Music sequencer, engine and effect synthesis                                          |
 | `src/ui`      | Menus, driving display, map, photo mode, settings                                     |
 | `tools`       | Road planner, model builders, tests                                                   |
 
 To build another game of the series on the same engine, see `docs/ADDING-AN-ENTRY.md`. A small sample is included: `http://localhost:5180/?entry=_template`.
 
-To rename the game, change `src/brand.js`, plus the title in `index.html`.
+To rename the game, change `src/brand.js`, plus the title in `index.html`. The address that invitations to a convoy lead to is in `src/brand.js` as well (`HOME`).
 
 ## Credits and licenses
 

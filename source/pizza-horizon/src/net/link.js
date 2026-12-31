@@ -1,16 +1,20 @@
 // The wire between the computers of a convoy. A link has named channels. On a channel every member keeps one small object of their own and
 // hears the objects of everybody else, so a message that gets lost never matters for long: the next one says how things are now.
-// Two kinds of link: the room that claude.ai gives to a page it hosts, and the relay server that comes with this project (server/convoy.mjs).
+// Two kinds of link: direct lines from player to player (peer.js), and the room that claude.ai gives to a page it hosts, where a page may not
+// connect to anything else.
 
 export class LinkError extends Error {
-  /** code: 'absent' (no rooms here), 'unreachable' (no server answers), 'refused' (the server or claude.ai says no), 'full' */
+  /**
+   * code: 'absent' (this page or browser cannot do it), 'unreachable' (no server answers), 'refused' (claude.ai or the convoy says no), 'full',
+   * 'taken' (somebody else has this name), 'silent' (nobody answers), 'blocked' (they answer, but no line gets through), 'closed' (by us)
+   */
   constructor(code, text = code) {
     super(text);
     this.code = code;
   }
 }
 /** What a channel tells its owner: peer(id, data) when a member arrives or changes, peer(id, null) when one leaves, ended(code) when it is over. */
-class Channel {
+export class Channel {
   constructor(link, name) {
     this.link = link;
     this.name = name;
@@ -26,8 +30,8 @@ class Channel {
     if (this.peers.delete(id)) this.peer(id, null);
   }
 }
-/** Shared by both links: `state` is 'ready' or 'lost', and changed() hears about it. */
-class Link {
+/** Shared by both links: `state` is 'ready' or 'lost', and changed() hears about it. join(name, o) opens a channel. */
+export class Link {
   constructor() {
     this.id = null;
     this.state = 'closed';
@@ -168,220 +172,5 @@ class RoomChannel extends Channel {
   }
   leave() {
     if (this.link.rooms.delete(this.name)) this.link._show(this.key, null);
-  }
-}
-
-// --- the project's own relay server
-const PORT = 8480,
-  FLUSH = 45;
-/** Turns what somebody typed ("192.168.1.20", "play.example.com", "https://...") into the address of a relay. */
-export function relayUrl(text, page = globalThis.location) {
-  let t = String(text || '').trim();
-  if (!t) return null;
-  const plain = !/^[a-z]+:\/\//i.test(t),
-    secure = page?.protocol === 'https:';
-  if (plain) t = `${secure ? 'wss' : 'ws'}://${t}`;
-  let u;
-  try {
-    u = new URL(t.replace(/^http/i, 'ws'));
-  } catch (e) {
-    return null;
-  }
-  if (!/^wss?:$/.test(u.protocol)) return null;
-  if (plain && !u.port && !secure) u.port = String(PORT);
-  if (u.pathname === '/') u.pathname = '/convoy';
-  return u.href;
-}
-/** Where to look for a relay: the address in the link, or else the one used last time, the server that sent this page, and this computer. */
-export function relays(saved, fixed, page = globalThis.location) {
-  const link = relayUrl(new URLSearchParams(page.search).get('server'), page);
-  if (link) return [link];
-  const web = /^https?:$/.test(page.protocol),
-    L = [saved, fixed];
-  if (web) L.push(`${page.protocol}//${page.host}`);
-  if (page.protocol !== 'https:') L.push(`${web ? page.hostname : 'localhost'}:${PORT}`);
-  return [...new Set(L.map((a) => relayUrl(a, page)).filter(Boolean))];
-}
-/**
- * Tries several links at once, listed from the best to the last resort. A later one only wins when those before it fail, or still say nothing
- * a moment after it has answered: friends who open the same page have to end up on the same server.
- */
-export function firstOf(links, patience, head = 1200) {
-  return new Promise((ok, no) => {
-    const L = links.map((link) => ({ link, state: 'open', code: null }));
-    let late = null,
-      done = false;
-    const look = (hurry) => {
-      if (done) return;
-      const i = L.findIndex((q) => q.state === 'ready');
-      if (i < 0) {
-        if (L.some((q) => q.state === 'open')) return;
-        done = true;
-        no(new LinkError(L.map((q) => q.code).find((c) => c && c !== 'unreachable') || 'unreachable'));
-      } else if (hurry || L.slice(0, i).every((q) => q.state === 'failed')) {
-        done = true;
-        clearTimeout(late);
-        for (const q of L) if (q !== L[i]) q.link.close();
-        ok(L[i].link);
-      } else late ||= setTimeout(() => look(true), head);
-    };
-    for (const q of L)
-      q.link.open(patience).then(
-        () => {
-          q.state = 'ready';
-          look();
-        },
-        (e) => {
-          q.state = 'failed';
-          q.code = e.code;
-          look();
-        },
-      );
-  });
-}
-export class SocketLink extends Link {
-  kind = 'relay';
-  constructor(url) {
-    super();
-    this.url = url;
-    this.rooms = new Map();
-    // the same key after a reconnect means the same member
-    this.key = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
-    this.tries = 0;
-  }
-  open(patience = 6000) {
-    return new Promise((ok, no) => {
-      this.first = { ok, no: (code) => no(new LinkError(code)) };
-      this.late = setTimeout(() => this._fail('unreachable'), patience);
-      this._dial();
-    });
-  }
-  _fail(code) {
-    const f = this.first;
-    this.first = null;
-    clearTimeout(this.late);
-    this.dead = true;
-    this.ws?.close();
-    if (f) return f.no(code);
-    // it did work for a while, so whoever is using it has to know
-    const R = [...this.rooms.values()];
-    this.rooms.clear();
-    this._to('closed');
-    for (const r of R) r.ended(code);
-  }
-  _dial() {
-    let ws;
-    try {
-      ws = this.ws = new WebSocket(this.url);
-    } catch (e) {
-      return this._fail('unreachable');
-    }
-    ws.onopen = () => ws.send(JSON.stringify(['hi', 1, this.key]));
-    ws.onmessage = (e) => {
-      let m;
-      try {
-        m = JSON.parse(e.data);
-      } catch (err) {
-        return;
-      }
-      if (Array.isArray(m) && ws === this.ws) this._hear(m);
-    };
-    ws.onclose = () => {
-      if (ws !== this.ws || this.dead) return;
-      if (this.first) return this._fail('unreachable');
-      this._to('lost');
-      this.retry = setTimeout(() => this._dial(), Math.min(8000, 700 * 1.7 ** this.tries++));
-    };
-  }
-  _hear([what, a, b, c]) {
-    const room = this.rooms.get(a);
-    if (what === 'hi') {
-      this.id = String(a);
-      this.home = typeof b === 'string' && /^https?:\/\//.test(b) ? b : null; // where friends find the same game, when the relay knows
-      this.tries = 0;
-      clearTimeout(this.late);
-      for (const r of this.rooms.values()) this._send(['join', r.name, r.own]);
-      this._to('ready');
-      this.first?.ok(this);
-      this.first = null;
-    } else if (what === 'room' && room && Array.isArray(b)) {
-      const here = new Set();
-      for (const [id, data] of b) {
-        here.add(id);
-        room._put(id, data);
-      }
-      const missing = [...room.peers.keys()].filter((id) => !here.has(id));
-      if (missing.length) {
-        // we are back after a break; the others may need a moment longer
-        room.back = new Set(missing);
-        setTimeout(() => {
-          for (const id of room.back) room._drop(id);
-          room.back.clear();
-        }, 9000);
-      }
-      room.joined?.ok(room);
-      room.joined = null;
-    } else if (what === 'set' && room) {
-      room.back?.delete(b);
-      const now = { ...room.peers.get(b), ...c };
-      for (const k in now) if (now[k] === null) delete now[k];
-      room._put(b, now);
-    } else if (what === 'gone' && room) room._drop(b);
-    else if (what === 'no') {
-      if (!a) return this._fail('refused');
-      this.rooms.delete(a);
-      if (room?.joined) room.joined.no(new LinkError(b === 'full' ? 'full' : 'refused'));
-      else room?.ended(b);
-    }
-  }
-  _send(m) {
-    if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m));
-  }
-  join(name) {
-    const r = new SocketChannel(this, name);
-    this.rooms.set(name, r);
-    return new Promise((ok, no) => {
-      r.joined = { ok, no };
-      setTimeout(() => {
-        if (!r.joined) return;
-        this.rooms.delete(name);
-        no(new LinkError('refused'));
-      }, 8000);
-      this._send(['join', name, r.own]);
-    });
-  }
-  /** Sends what changed since the last time, all channels at once, and waits while the line is busy. */
-  _flush() {
-    this.timer = null;
-    if (this.ws?.bufferedAmount > 32000) {
-      this.timer = setTimeout(() => this._flush(), 120);
-      return;
-    }
-    for (const r of this.rooms.values())
-      if (r.news) {
-        this._send(['set', r.name, r.news]);
-        r.news = null;
-      }
-  }
-  close() {
-    this.dead = true;
-    clearTimeout(this.retry);
-    clearTimeout(this.timer);
-    this.rooms.clear();
-    this.ws?.close(1000);
-    this._to('closed');
-  }
-}
-class SocketChannel extends Channel {
-  own = {};
-  news = null;
-  set(patch) {
-    for (const k in patch) patch[k] === null ? delete this.own[k] : (this.own[k] = patch[k]);
-    this.news = { ...this.news, ...patch };
-    this.link.timer ||= setTimeout(() => this.link._flush(), FLUSH);
-  }
-  leave() {
-    this.link.rooms.delete(this.name);
-    this.link._send(['leave', this.name]);
   }
 }
