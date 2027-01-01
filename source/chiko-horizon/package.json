@@ -1,0 +1,33 @@
+{
+  "name": "chiko-horizon",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Chiko Horizon .3 - an original browser open-world racing game. The map is a made-up Australia on one island, the festival is in the middle, and the seventh stamp is on Nan.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:single": "vite build --mode single",
+    "preview": "vite preview",
+    "peerjs": "peerjs --port 9000 --host 0.0.0.0",
+    "test": "node --test tools/test/*.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource/archivo-narrow": "^6.0.2",
+    "@fontsource/bowlby-one": "^6.0.0",
+    "meshoptimizer": "^1.3.0",
+    "peerjs": "^1.5.5",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "peer": "^1.0.2",
+    "prettier": "^3.10.3",
+    "three-mesh-bvh": "^0.10.1",
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}
