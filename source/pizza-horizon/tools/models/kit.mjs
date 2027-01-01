@@ -395,10 +395,13 @@ export function tube(path, r, seg = 8, closed = false) {
       [0, -1],
       [n - 1, 1],
     ]) {
-      const c = m.vert(path[e], [0, 0, 0]);
+      const f = path[Math.max(0, Math.min(n - 1, e - s))],
+        out = v3.norm(v3.sub(path[e], f)),
+        c = m.vert(path[e], out),
+        cap = rows[e].map((q) => m.vert([m.p[q * 3], m.p[q * 3 + 1], m.p[q * 3 + 2]], out));
       for (let j = 0; j < seg; j++) {
         const k = (j + 1) % seg;
-        s < 0 ? m.tri(c, rows[e][k], rows[e][j]) : m.tri(c, rows[e][j], rows[e][k]);
+        s < 0 ? m.tri(c, cap[k], cap[j]) : m.tri(c, cap[j], cap[k]);
       }
     }
   return m;

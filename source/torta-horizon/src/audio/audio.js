@@ -19,7 +19,7 @@ export class AudioSys {
     this.onLine = null;
     this.want = null;
     this.lastLine = 0;
-    this.amb = { sea: 0, wild: 0, crowd: 0 };
+    this.amb = { fair: 0, sea: 0, wild: 0, crowd: 0 };
     this.squealK = 0;
   }
   /** Call from a click or key press: browsers do not allow sound before that. */
@@ -326,6 +326,13 @@ export class AudioSys {
     this._set('crickets', A.wild * night * (1 - rain) * 0.22 * quiet);
     this._set('birds', A.wild * (1 - night) * (1 - rain) * 0.2 * quiet);
     this._set('crowd', A.crowd * 0.42);
+    // the festival: a hum from far away, music and voices close by
+    A.fair += ((st.fair || 0) - A.fair) * k;
+    this._set('midway', A.fair * 0.46 * quiet * (st.inside ? 0.6 : 1));
+    if (A.fair > 0.55 && (this.rideT = (this.rideT ?? 4) - dt) < 0) {
+      this.rideT = 5 + Math.random() * 11;
+      this.play('scream', { gain: (A.fair - 0.4) * 0.5, rate: 0.86 + Math.random() * 0.3, pan: Math.random() * 1.6 - 0.8 });
+    }
   }
   /** Stops engine and tire sounds at once (menus with their own scene). */
   hush() {

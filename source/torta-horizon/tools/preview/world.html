@@ -1,0 +1,101 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>World preview</title>
+<style>
+  html,
+  body {
+    margin: 0;
+    background: #222;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+</style>
+<canvas id="c"></canvas>
+<script>
+  addEventListener('unhandledrejection', () => (window.failed = true));
+  addEventListener('error', () => (window.failed = true));
+</script>
+<script type="module">
+  // Land, roads, plants and towns of one entry, without the game around them. Driven by scripts through window.shot().
+  import { Engine } from '/src/render/engine.js';
+  import { Towns } from '/src/render/towns.js';
+  import { U } from '/src/render/shared.js';
+  import { Props } from '/src/render/props.js';
+  import { FairProps } from '/src/render/fairprops.js';
+  import { SCREENS } from '/src/world/fair.js';
+  import { loadModels } from '/src/render/models.js';
+  import { Places } from '/src/world/places.js';
+  import { Colliders } from '/src/world/colliders.js';
+  import '/src/ui/style.css';
+  const q = new URLSearchParams(location.search);
+  const id = q.get('entry') || 'costa-sombra';
+  const { default: region } = await import(`/src/series/${id}/region.js`);
+  const { default: baked } = await import(`/src/series/${id}/roads.baked.js`);
+  const { default: palette } = await import(`/src/series/${id}/palette.js`);
+  let places = {};
+  try {
+    places = (await import(`/src/series/${id}/places.js`)).default;
+  } catch {}
+  await Promise.all(['400 20px "Shrikhand"', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f).catch(() => {})));
+  const c = document.getElementById('c');
+  const { default: placesBaked } = await import(`/src/series/${id}/places.baked.js`);
+  const E = new Engine(
+    c,
+    { id, region, baked, palette, places, placesBaked },
+    { preset: q.get('preset') || 'medium', autoScale: false },
+  );
+  E.resize(innerWidth, innerHeight, 1);
+  await E.load((p, m) => (window.progress = [p, m]));
+  const T = new Towns(E);
+  while (!T.ready) await new Promise((r) => setTimeout(r, 10));
+  if (q.get('places') !== '0' && placesBaked.landmarks) {
+    const props = new Props(E, await loadModels(`/src/series/${id}/assets/props.glb`));
+    const fp = (window.FP = new FairProps(E, await loadModels(`/src/series/${id}/assets/fair.glb`), SCREENS));
+    window.P = new Places(E, props, T, new Colliders(), places, placesBaked, fp);
+    const { People } = await import('/src/render/people.js');
+    const F = (window.F = new People(E, await loadModels(`/src/series/${id}/assets/people.glb`)));
+    for (const t of T.list) F.addPaths(t.id, t.paths, t.y + 0.14);
+    if (P.fair) {
+      F.addPaths('fair', P.fair.walks, P.fair.y);
+      for (const L of P.fair.crowds) F.addCrowd(L);
+    }
+  }
+  window.E = E;
+  window.U = U;
+  window.T = T;
+  /** Looks from [x, y above ground, z] at [x, y, z] (y null = ground + 2). */
+  window.shot = async (from, to, o = {}) => {
+    const G = E.ground,
+      cam = E.camera;
+    E.hour = o.hour ?? 10;
+    E.sky.setWeather(o.weather || 'clear', true);
+    E.sky.setSnowLine?.(o.snow ?? 700);
+    if (o.fresh != null) E.sky.fresh = o.fresh;
+    G.snowLine = o.snow ?? 700;
+    cam.fov = o.fov ?? 60;
+    cam.updateProjectionMatrix();
+    cam.position.set(from[0], G.height(from[0], from[2]) + from[1], from[2]);
+    cam.lookAt(to[0], to[1] == null ? G.height(to[0], to[2]) + 2 : o.abs ? to[1] : G.height(to[0], to[2]) + to[1], to[2]);
+    U.uFogY.value = Math.max(0, G.height(from[0], from[2]));
+    await E.settle(cam, 20000);
+    T.settle(cam);
+    // let everything that moves move for a while
+    if (window.P) for (let i = 0; i < (o.run ?? 40); i++) P.update(0.25, cam);
+    if (window.F) {
+      F.walkers.length = 0;
+      for (let i = 0; i < 400; i++) F._spawn(cam);
+    }
+    for (let i = 0; i < 3; i++) {
+      E.time = (o.time ?? 10) + i * 0.016;
+      E.update(0.016, 0.016);
+    }
+    E.sky.refreshEnv(E.time, true);
+    E.render();
+    return { calls: E.renderer.info.render.calls, tris: E.renderer.info.render.triangles, y: cam.position.y };
+  };
+  window.ready = true;
+</script>

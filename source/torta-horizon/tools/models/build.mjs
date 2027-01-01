@@ -106,7 +106,9 @@ export function simplifyMesh(m, ratio, err, keep = 24) {
       '|' +
       [0, 1, 2].map((a) => Math.round(m.c[k * 3 + a] * 40)).join() +
       '|' +
-      Math.round(m.u[k * 2] * 40);
+      Math.round(m.u[k * 2] * 40) +
+      '|' +
+      Math.round(m.u[k * 2 + 1] * 10);
     let i = key.get(q);
     if (i === undefined) {
       i = P.length / 3;

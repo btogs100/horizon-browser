@@ -11,6 +11,7 @@ import music from './music.js';
 import people from './people.js';
 import carsUrl from './assets/cars.glb?url';
 import propsUrl from './assets/props.glb?url';
+import fairUrl from './assets/fair.glb?url';
 import peopleUrl from './assets/people.glb?url';
 
 export default {
@@ -31,7 +32,7 @@ export default {
   music,
   people,
   signs: places.signs,
-  assets: { cars: carsUrl, props: propsUrl, people: peopleUrl },
+  assets: { cars: carsUrl, props: propsUrl, fair: fairUrl, people: peopleUrl },
   /** The road up the mountain: one chapter per town, and how far down the snow has come (meters) while it lasts. */
   story: {
     name: 'The Last Slice',
@@ -162,5 +163,5 @@ export default {
   ],
   tourCar: 'stagioni',
   /** Where a new player starts, and with what. */
-  start: { x: 1996, z: 1040, yaw: 270, hour: 9.4, credits: 25000, choices: ['tumbleweed', 'sprout', 'marmot'] },
+  start: { x: 1996, z: 1040, yaw: 90, hour: 9.4, credits: 25000, choices: ['tumbleweed', 'sprout', 'marmot'] },
 };

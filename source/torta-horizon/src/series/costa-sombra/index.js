@@ -11,6 +11,7 @@ import music from './music.js';
 import people from './people.js';
 import carsUrl from './assets/cars.glb?url';
 import propsUrl from './assets/props.glb?url';
+import fairUrl from './assets/fair.glb?url';
 import peopleUrl from './assets/people.glb?url';
 
 export default {
@@ -30,7 +31,7 @@ export default {
   music,
   people,
   signs: places.signs,
-  assets: { cars: carsUrl, props: propsUrl, people: peopleUrl },
+  assets: { cars: carsUrl, props: propsUrl, fair: fairUrl, people: peopleUrl },
   /** Models used by ordinary traffic. w = how common, kg = weight. */
   traffic: [
     { model: 'sedan', w: 5, mass: 1250, paints: ['#c9ccd0', '#7fa3a8', '#b8573f', '#e6dcc4', '#50606b', '#d9b45a'] },
@@ -51,5 +52,5 @@ export default {
     text: 'Twelve are at the dealership in the Garage. The single-seater is a rare prize on the wheel.',
   },
   /** Where a new player starts, and with what. */
-  start: { x: 604, z: 872, yaw: 60, hour: 9.2, credits: 25000, choices: ['cenzontle', 'kiri', 'terco'] },
+  start: { x: 620.6, z: 831.9, yaw: 18.36, hour: 9.2, credits: 25000, choices: ['cenzontle', 'kiri', 'terco'] },
 };

@@ -11,23 +11,6 @@ const st = (s, o) => {
   const a = (STREET.yaw * Math.PI) / 180;
   return [+(STREET.x + Math.sin(a) * s - Math.cos(a) * o).toFixed(1), +(STREET.z + Math.cos(a) * s + Math.sin(a) * o).toFixed(1)];
 };
-const every = (from, to, step, fn) =>
-  Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => fn(from + i * step, i)).flat();
-/** Looking away from the street, on either side of it. */
-const WEST = STREET.yaw + 90,
-  EAST = STREET.yaw - 90;
-/** Where the street opens up: the stage is on the right, the bandstand on the left. */
-const open = (s) => s > 232 && s < 292;
-const stalls = every(40, 404, 13, (s, i) => {
-  if (open(s)) return [];
-  const big = i % 3 === 1;
-  return [
-    [big ? 'stallfr' : 'crepestand', ...st(s, big ? -20.5 : -17), WEST + 180, 1],
-    [big ? 'stallit' : 'pastashack', ...st(s, big ? 20.5 : 17.6), EAST + 180, 1],
-    [i % 2 ? 'crates' : 'table', ...st(s + 6.5, i % 2 ? -16 : -21), 40 * i, 1],
-    [i % 2 ? 'barrels' : 'tavolo', ...st(s + 6.5, i % 2 ? 16 : 21), 70 * i, 1],
-  ];
-});
 /** The table itself: [first meter, last meter] of the street. */
 const TABLE = [146, 396];
 
@@ -445,102 +428,45 @@ export default {
     },
   ],
 
-  /** The Long Table: [prop, x, z, yaw, scale]. Props too close to a road are moved aside when the world loads. */
+  /** The Long Table: what the map and the menus have to know, and the gates out on the roads: [prop, x, z, yaw, scale]. */
   festival: {
     name: 'The Long Table',
+    /** The ground is laid out in world/fair.js. */
+    fairground: true,
     x: STREET.x,
     z: st(200, 0)[1],
     r: 75,
     /** Where cars come back to after a visit to the menus: [x, z, yaw]. */
     park: [...st(6, 0), STREET.yaw],
     /** Center and size of the area kept free of trees. */
-    clear: [-582, -8, 246],
+    clear: [-580, -20, 300],
     /** The long table stands here, and the noodle runs along the middle of it. */
     table: { x: STREET.x, z0: st(TABLE[1], 0)[1], z1: st(TABLE[0], 0)[1], h: 0.9 },
     props: [
-      ...every(TABLE[0] + 3, TABLE[1] - 2, 6, (s) => [['longtable', ...st(s, 0), 0, 1]]),
-      // the stage faces the street from the Italian side, the bandstand is in France
-      ['stage', ...st(262, 96), 90, 1],
-      ['kiosk', ...st(262, -58), 0, 1.1],
-      ['fountain', ...st(416, 0), 0, 1.1],
-      ['wheelbase', ...st(436, 0), STREET.yaw + 160, 1],
+      ['gate', ...st(-14, 0), 0, 1.4],
       ['gate', -720, 237, 'road', 1],
       ['gate', -335, 340, 'road', 1],
       ['gate', -249, -5, 'road', 1],
       ['gate', -743, -363, 'road', 1],
-      ...stalls,
-      ...every(34, 412, 14, (s) => [['bulbs', ...st(s, 0), 0, 1]]),
-      ['mas', ...st(118, -70), WEST + 180, 1],
-      ['casale', ...st(118, 72), EAST + 180, 1],
-      ['cellar', ...st(350, -64), WEST + 180, 1],
-      ['lavshed', ...st(196, -62), WEST + 180, 1],
-      ['campanile', ...st(368, 74), EAST + 180, 0.8],
-      ['barrels', ...st(340, -48), 30, 1],
-      ['barrels', ...st(150, 54), -20, 1],
-      ['crates', ...st(188, 54), 60, 1],
-      // a second row of stalls, and two by the stage
-      ['stallfr', ...st(150, -39), WEST + 180, 1.2],
-      ['stallfr', ...st(318, -39), WEST + 180, 1.2],
-      ['stallit', ...st(150, 39), EAST + 180, 1.2],
-      ['stallit', ...st(206, 42), EAST + 180, 1.2],
-      ['stallit', ...st(330, 42), EAST + 180, 1.2],
-      ['stallit', ...st(222, 92), 180, 1.2],
-      ['stallit', ...st(302, 92), 0, 1.2],
-      ...every(-16, 26, 9, (s) => [
-        ['bale', ...st(s, -24), EAST, 1],
-        ['bale', ...st(s, 24), EAST, 1],
-      ]),
-      ...[-14, -11, -8, 8, 11, 14].map((d) => ['barrier', ...st(262 + d, 72), 90, 1]),
       ['sign', -790, 210, 200, 1],
       ['sign', -470, 372, 20, 1],
     ],
-    flags: {
-      ring: [-582, -14, 196, 38],
-      squash: 1.16,
-      at: [
-        ...every(-14, 28, 14, (s) => [st(s, -21), st(s, 21)]),
-        // both sides of the way to the stage and to the bandstand
-        ...every(30, 80, 16, (o) => [st(240, o), st(284, o)]),
-        ...every(30, 46, 16, (o) => [st(240, -o), st(284, -o)]),
-      ],
-      fr: ['#2a4fa3', '#fbfbf6', '#c8352b'],
-      it: ['#2f7d4f', '#fbfbf6', '#c8352b'],
-      colors: ['#2a4fa3', '#fbfbf6', '#c8352b', '#2f7d4f'],
-    },
     /** The big tablecloth at the entrance: [x, z, yaw, width, length]. */
     carpet: [...st(80, 0), 0, 15, 96],
-    /** The car meet by the entrance: [x, z, yaw, car id, team livery or -1]. */
-    cars: ['gnocco', 'crouton', 'parasol', 'furgoncino', 'piment', 'amaretto'].flatMap((id, i) => [
-      [...st(-10 + i * 6.8, -14.5), EAST - 32, id, i % 3 === 2 ? i : -1],
-      [
-        ...st(-10 + i * 6.8, 14.5),
-        WEST + 32,
-        ['sciabola', 'notaire', 'capretta', 'commissario', 'brocante', 'vigneron'][i],
-        i % 3 === 0 ? i + 3 : -1,
-      ],
-    ]),
-    /** Loops that visitors stroll around. */
-    walks: [
-      [st(36, -12.4), st(228, -12.4), st(228, -29), st(36, -29)],
-      [st(296, -12.4), st(408, -12.4), st(408, -29), st(296, -29)],
-      [st(36, 12.4), st(228, 12.4), st(228, 29), st(36, 29)],
-      [st(296, 12.4), st(408, 12.4), st(408, 29), st(296, 29)],
-      [st(244, 24), st(280, 24), st(280, 70), st(244, 70)],
-      [st(244, -24), st(280, -24), st(280, -48), st(244, -48)],
-      [st(-14, -19), st(28, -19), st(28, -27), st(-14, -27)],
-      [st(-14, 19), st(28, 19), st(28, 27), st(-14, 27)],
-      [st(150, -5), st(392, -5), st(392, -8), st(150, -8)],
-      [st(150, 5), st(392, 5), st(392, 8), st(150, 8)],
-    ],
-    balloons: [
-      [-700, 60, 70],
-      [-470, -150, 88],
-      [-640, -330, 96],
-      [-420, 90, 74],
-      [-860, -120, 110],
-      [-330, -210, 128],
-      [-560, 420, 104],
-      [-960, 200, 142],
+    /** The show cars around the big plate by the entrance: [car id, team livery or nothing]. */
+    cars: [
+      ['gnocco'],
+      ['sciabola', 3],
+      ['crouton'],
+      ['notaire'],
+      ['parasol', 2],
+      ['capretta'],
+      ['furgoncino'],
+      ['commissario', 6],
+      ['piment'],
+      ['brocante'],
+      ['amaretto', 5],
+      ['vigneron'],
     ],
   },
 

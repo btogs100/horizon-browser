@@ -11,6 +11,7 @@ import music from './music.js';
 import people from './people.js';
 import carsUrl from './assets/cars.glb?url';
 import propsUrl from './assets/props.glb?url';
+import fairUrl from './assets/fair.glb?url';
 import peopleUrl from './assets/people.glb?url';
 
 export default {
@@ -19,7 +20,7 @@ export default {
   place: 'The Noodle Line',
   state: 'France and Italy',
   festival: places.festival.name,
-  tagline: 'A tenth of a horizon. Extra cheese.',
+  tagline: 'A fifth of a horizon. Extra sauce.',
   region,
   baked,
   palette,
@@ -31,7 +32,7 @@ export default {
   music,
   people,
   signs: places.signs,
-  assets: { cars: carsUrl, props: propsUrl, people: peopleUrl },
+  assets: { cars: carsUrl, props: propsUrl, fair: fairUrl, people: peopleUrl },
   /**
    * Two halves of a recipe, three pages each, one cook per page. A chapter opens when everything in `after` has been won, so both countries
    * can be played in any order. `snow` is the height of the snow line (meters) after so many pages.

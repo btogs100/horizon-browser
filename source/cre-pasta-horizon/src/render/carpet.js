@@ -110,9 +110,9 @@ export function carpet([x, z, yaw, W, L], ground) {
     { key: 'carpet' },
   );
   const me = new THREE.Mesh(new THREE.PlaneGeometry(W, L, 1, 12).rotateX(-Math.PI / 2), m);
-  me.position.set(x, ground.height(x, z) + 0.03, z);
+  me.position.set(x, ground.height(x, z) + 0.075, z);
   me.rotation.y = (yaw * Math.PI) / 180;
   me.receiveShadow = true;
-  me.renderOrder = -1;
+  me.renderOrder = 5;
   return me;
 }

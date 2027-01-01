@@ -1,10 +1,113 @@
 // Every sound effect in the game, synthesized once at start-up. No samples.
-import { noise, brown, svf, env, mix, norm, seamless, tone, add, gain, drive, buf, mtof } from './dsp.js';
+import { noise, brown, svf, env, mix, norm, seamless, tone, osc, add, gain, drive, buf, mtof } from './dsp.js';
 import { rng } from '../core/math.js';
 const ex = (k) => (t) => Math.exp(-t * k);
 const ad = (a, d) => (t) => (t < a ? t / a : Math.exp(-(t - a) * d));
 
 export const SFX = {
+  // the fair from outside: a steam organ, machinery, and several hundred people having a good time
+  midway: (sr) => {
+    const T = 12,
+      o = gain(svf(brown(T, sr, 160), 'bp', 260, 0.6, sr), 0.5),
+      R = rng(161),
+      beat = T / 24,
+      TUNE = [0, 2, 4, 7, 9, 7, 4, 2, 0, -3, -5, 0, 5, 7, 9, 12, 9, 7, 4, 7, 4, 2, 0, 0];
+    TUNE.forEach((k, i) => {
+      const at = Math.floor(i * beat * sr),
+        pipe = (n, len, g) =>
+          mix(
+            o,
+            env(
+              add(tone(len, sr, mtof(n), 'square'), gain(tone(len, sr, mtof(n) * 2.004, 'tri'), 0.5)),
+              (t) => Math.min(1, t * 40) * Math.min(1, (len - t) * 16),
+              sr,
+            ),
+            at,
+            g,
+          );
+      pipe(72 + k, beat * 0.86, 0.09);
+      if (i % 3 === 0) pipe(48 + [0, 0, 7, 0, 5, 7, 7, 0][i / 3], beat * 0.9, 0.12);
+      else for (const n of [60, 64, 67]) pipe(n + ([0, 0, -1, 0, 0, -1, -1, 0][Math.floor(i / 3)] || 0), beat * 0.35, 0.035);
+    });
+    for (let k = 0; k < 46; k++) {
+      // voices: not one word of it can be understood
+      const len = 0.12 + R() * 0.34,
+        f = 130 + R() * 260;
+      mix(
+        o,
+        env(
+          svf(
+            osc(len, sr, (t) => f * (1 + 0.16 * Math.sin(t * 9 + k)), 'saw'),
+            'bp',
+            500 + R() * 1300,
+            3,
+            sr,
+          ),
+          (t) => Math.sin(Math.min(1, t / len) * 3.14),
+          sr,
+        ),
+        Math.floor(R() * (T - 0.6) * sr),
+        0.1 + R() * 0.16,
+      );
+    }
+    for (const [t, len] of [
+      [1.6, 2.4],
+      [7.4, 2.9],
+    ])
+      // the ride goes over the top
+      mix(
+        o,
+        env(
+          svf(noise(len, sr, 162), 'bp', (q) => 300 + 900 * Math.sin((q / len) * 3.14), 1.2, sr),
+          (q) => Math.sin(Math.min(1, q / len) * 3.14) ** 2 * (0.7 + 0.3 * Math.sin(q * 70)),
+          sr,
+        ),
+        Math.floor(t * sr),
+        0.6,
+      );
+    return norm(seamless(svf(o, 'lp', 3400, 0.7, sr), 0.4, sr), 0.6);
+  },
+  // people on a ride, at the moment at which they remember that they do not like rides
+  scream: (sr) => {
+    const o = buf(2.2, sr),
+      R = rng(170);
+    for (let k = 0; k < 7; k++) {
+      const len = 0.8 + R() * 0.9,
+        f = 420 + R() * 520,
+        x = osc(len, sr, (t) => f * (1 + 0.5 * Math.sin(Math.min(1, t / len) * 2.6)) + 12 * Math.sin(t * 60 + k), 'saw');
+      mix(
+        o,
+        env(
+          add(svf(x.slice(), 'bp', 950 + R() * 400, 4, sr), gain(svf(x, 'bp', 2700 + R() * 600, 5, sr), 0.7)),
+          (t) => Math.min(1, t * 9) * Math.min(1, (len - t) * 4),
+          sr,
+        ),
+        Math.floor(R() * 0.45 * sr),
+        0.3,
+      );
+    }
+    return norm(o, 0.5);
+  },
+  // a firework, heard from the ground
+  boom: (sr) => {
+    const o = env(
+        add(
+          tone(1.8, sr, (t) => 92 * Math.exp(-t * 5) + 38),
+          gain(svf(brown(1.8, sr, 171), 'lp', 520, 0.8, sr), 1.5),
+        ),
+        ad(0.003, 5),
+        sr,
+      ),
+      R = rng(172);
+    for (let k = 0; k < 70; k++)
+      mix(
+        o,
+        env(svf(noise(0.02, sr, 180 + (k % 9)), 'hp', 2600, 0.8, sr), ex(200), sr),
+        Math.floor((0.35 + R() * 1.25) * sr),
+        0.24 * R() * (1 - k / 90),
+      );
+    return norm(o, 0.85);
+  },
   // loops
   squeal: (sr) => {
     const a = tone(1.7, sr, (t) => 860 + Math.sin(t * 31) * 26 + Math.sin(t * 83) * 14, 'saw'),
@@ -599,6 +702,7 @@ export const SFX = {
   step: (sr) => norm(env(svf(noise(0.06, sr, 50), 'lp', 900, 0.8, sr), ex(60), sr), 0.3),
 };
 export const LOOPS = new Set([
+  'midway',
   'squeal',
   'gravel',
   'road',

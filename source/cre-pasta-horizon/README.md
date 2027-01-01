@@ -6,7 +6,7 @@ Thirty years ago two cooks invented the Cre-Pasta, a crepe folded around a plate
 
 This is an original game. The land, the towns, the people, the cars, the menus and the music were all made for it.
 
-"Horizon Browser" is a series of games with numbers from .1 to .6. This is .2, a tenth of a horizon, extra cheese. The other ones so far are Pizza Horizon .1 and Torta Horizon .5.
+"Horizon Browser" is a series of games with numbers from .1 to .6. This is .2, a fifth of a horizon, extra sauce. The other ones so far are Pizza Horizon .1 and Torta Horizon .5.
 
 ## Run it
 
@@ -60,6 +60,10 @@ The six views are chase (the default), far chase, first person, dash, hood and b
 Somebody once threw a wet spaghetti at the map, and wherever it stuck became the border. It wanders more than a kilometer from side to side on its way from the Alps to the sea. A bit of Italy lies inside France, a bit of France lies inside Italy, and in Moitié-Metà it runs down the middle of the main street.
 
 West of it: lavender, vineyards, a gorge, a harbor city and pink salt lagoons. You eat at crepe stands. East of it: cypress hills, a town full of towers, a village on a cliff, a mountain lake and a marble quarry. You eat at pasta shacks. Traffic, signs, houses, church bells and warning boards change when you cross.
+
+## The long table
+
+The festival stands on the border, 600 m across, with cobbles on the French side and clay tiles on the Italian one. Between them runs the table, 250 m of it, and the noodle lies down the middle. France has a crepe pan of nine meters that really tosses its crepe, a guinguette with a dance floor, a market, a garden with a hedge maze, a velodrome with seven riders, and a fun park with a macaroni roller coaster. Italy has a pot with a fork that never stops turning, a market, bocce, grapes to step on, a dinner for four hundred, an opera house and a drive-in cinema. The big wheel belongs to both: half of the cabs are macarons, the other half ravioli. Drive through all of it. The lanterns come on after dark.
 
 ## The recipe
 

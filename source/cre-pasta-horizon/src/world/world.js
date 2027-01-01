@@ -296,8 +296,9 @@ export function buildWorldData(region, baked, onProgress = () => {}) {
     });
   for (const f of region.features || [])
     if (f.id === 'festival')
-      eachCell(f.x, f.z, f.r * 0.8, (k, d) => {
-        paved[k] = Math.max(paved[k], 70 * smooth(f.r * 0.8, f.r * 0.5, d));
+      // worn by thousands of shoes: dusty in the middle, no tall grass anywhere
+      eachCell(f.x, f.z, f.r, (k, d) => {
+        paved[k] = Math.max(paved[k], 70 * smooth(f.r * 0.8, f.r * 0.5, d), 20 * smooth(f.r, f.r * 0.96, d));
       });
   // Normals, road mask and cavity at full resolution.
   const nrm = new Uint8Array(n * n * 4);

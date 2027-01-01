@@ -188,6 +188,18 @@ export class MapArt {
       g.fillRect(t.cols[0] - 14, t.rows[0] - 14, t.cols.at(-1) - t.cols[0] + 28, t.rows.at(-1) - t.rows[0] + 28);
       g.restore();
     }
+    // the festival ground with its blocks and lanes
+    const fair = this.e.fair;
+    if (fair) {
+      g.save();
+      g.translate(fair.T.x, fair.T.z);
+      g.rotate(fair.T.rot);
+      for (const [u, v, w, d, color] of fair.plan()) {
+        g.fillStyle = color;
+        g.fillRect(u, v, w, d);
+      }
+      g.restore();
+    }
     g.strokeStyle = 'rgba(96,70,44,.8)';
     g.lineWidth = 6;
     g.setLineDash([4, 15]);

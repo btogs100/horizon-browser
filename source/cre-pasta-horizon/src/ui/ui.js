@@ -490,7 +490,7 @@ export class UI {
         h('p', { style: 'margin:.8rem 0' }, car.blurb),
         h(
           'div',
-          { class: 'swatches', style: 'margin-bottom:1rem' },
+          { class: 'swatches', style: 'margin-bottom:.6rem' },
           car.paints.map((p, i) =>
             h('button', {
               class: 'sw',
@@ -511,7 +511,7 @@ export class UI {
           field('Driver name', name),
           h(
             'div',
-            { class: 'field wide' },
+            { class: 'field has-seg' },
             h('div', { class: 'l' }, 'Rivals'),
             seg(
               DIFFICULTY.map((d) => ({ id: d.id, name: d.name, note: d.note })),

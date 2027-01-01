@@ -1,11 +1,14 @@
 // Turns an entry's place data into props, lights, colliders and discoverable spots.
+import { Fair } from './fair.js';
+import { U } from '../render/shared.js';
 import { PROP_INFO } from '../render/props.js';
 import { carpet } from '../render/carpet.js';
 import * as THREE from 'three';
 const D = Math.PI / 180;
 
 export class Places {
-  constructor(engine, props, towns, solids, places, baked) {
+  /** @param fairProps the models of the festival ground */
+  constructor(engine, props, towns, solids, places, baked, fairProps) {
     this.e = engine;
     this.props = props;
     this.solids = solids;
@@ -75,39 +78,14 @@ export class Places {
             X += -q.e.tz[q.i] * m * 2;
             Z += q.e.tx[q.i] * m * 2;
           }
-        const p = put(type, X, Z, Y, s, { fest: 1 });
-        if (type === 'wheelbase') this.ferris(p);
-        if (type === 'tent') lights.push([X, Z, 15, 1, 0.7, 0.36, 0.75]);
-        if (type === 'stand') lights.push([X, Z, 9, 1, 0.7, 0.35, 0.8]);
-        if (type === 'stage') {
-          for (const [a, r, g, b] of [
-            [-9, 1, 0.35, 0.5],
-            [0, 1, 0.75, 0.35],
-            [9, 0.3, 0.85, 0.8],
-          ])
-            lights.push([X + a, Z - 13, 22, r, g, b, 0.95]);
-          this.stage = [X, p.y, Z];
-        }
-        if (type === 'gate' || type === 'papel') lights.push([X, Z, 16, 1, 0.7, 0.4, 0.7]);
+        put(type, X, Z, Y, s, { fest: 1 });
+        if (type === 'gate') lights.push([X, Z, 16, 1, 0.7, 0.4, 0.7]);
       }
-      const [fx, fz, fr, n] = F.flags.ring;
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * 6.2832,
-          x = fx + Math.cos(a) * fr,
-          z = fz + Math.sin(a) * fr * 0.8;
-        const q = G.roads.query(x, z, null, {});
-        if (q.e && q.d < q.e.half + 2.5) continue;
-        put('flag', x, z, 30, 1.15, { tint: new THREE.Color(F.flags.colors[i % F.flags.colors.length]) });
-      }
-      (F.flags.at || []).forEach(([x, z], i) =>
-        put('flag', x, z, 30, 1, { tint: new THREE.Color(F.flags.colors[(i >> 1) % F.flags.colors.length]) }),
-      );
       if (F.carpet) engine.scene.add((this.carpet = carpet(F.carpet, G)));
-      F.balloons.forEach(([x, z, h], i) => {
-        const y = G.height(x, z) + h;
-        for (const type of ['balloon', 'basket'])
-          this.spin.push({ kind: 'float', p: props.add(type, { x, y, z, dyn: true, s: 1.05 }), x, y, z, k: i });
-      });
+      if (F.fairground) {
+        this.fair = new Fair(this, fairProps, F, lights);
+        this.stage = this.fair.stageAt;
+      } else this.small(F);
     }
     for (const [x, z, yaw] of baked.boards) {
       const p = put('board', x, z, yaw, 1.15, { ghost: 1 });
@@ -193,36 +171,36 @@ export class Places {
         S.circle(p.x + sd * 19.5 * s * c, p.z - sd * 19.5 * s * n, 7.8 * s, p.y - 8, p.y + 14 * s, { prop: p });
     }
   }
-  ferris(base) {
-    const ring = this.props.add('wheelring', { x: base.x, y: base.y + 17, z: base.z, yaw: base.yaw, dyn: true });
-    const cars = [];
-    for (let i = 0; i < 16; i++) cars.push(this.props.add('gondola', { x: 0, y: 0, z: 0, yaw: base.yaw, dyn: true }));
-    this.spin.push({ kind: 'ferris', ring, cars, base });
+  /** A festival without a fairground: what is in its list of props, flags in a ring, and balloons. */
+  small(F) {
+    const G = this.e.ground,
+      [fx, fz, r, n] = F.flags?.ring || [0, 0, 0, 0];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 6.2832,
+        x = fx + Math.cos(a) * r,
+        z = fz + Math.sin(a) * r * 0.8,
+        q = G.roads.query(x, z, null, {});
+      if (q.e && q.d < q.e.half + 2.5) continue;
+      this.put('flag', x, z, 30, 1.15, { tint: new THREE.Color(F.flags.colors[i % F.flags.colors.length]) });
+    }
+    (F.balloons || []).forEach(([x, z, h], k) => {
+      const y = G.height(x, z) + h;
+      for (const type of ['balloon', 'basket'])
+        this.spin.push({ kind: 'float', p: this.props.add(type, { x, y, z, dyn: true, s: 1.05 }), x, y, z, k });
+    });
+    const s = F.props.find((q) => q[0] === 'stage');
+    if (s) this.stage = [s[1], G.height(s[1], s[2]), s[2]];
   }
   update(dt, cam) {
     this.t += dt;
+    this.fair?.update(dt, cam.position, U.uNight.value, this.fx);
     for (const s of this.spin) {
-      const b = s.base || s;
-      if (Math.hypot(b.x - cam.position.x, b.z - cam.position.z) > 3400) continue;
-      if (s.kind === 'float') {
-        const t = this.t * 0.09 + s.k * 1.7;
-        s.p.x = s.x + Math.sin(t) * 14;
-        s.p.z = s.z + Math.cos(t * 0.8) * 11;
-        s.p.y = s.y + Math.sin(t * 2.1) * 3.5;
-        s.p.yaw = t * 0.4;
-      } else {
-        const a = this.t * 0.12;
-        s.ring.roll = a;
-        const c = Math.cos(b.yaw),
-          n = Math.sin(b.yaw);
-        s.cars.forEach((g, i) => {
-          const k = a + (i / 16) * 6.2832;
-          const x = Math.cos(k) * 14.5;
-          g.x = b.x + x * c;
-          g.z = b.z - x * n;
-          g.y = b.y + 17 + Math.sin(k) * 14.5;
-        });
-      }
+      if (Math.hypot(s.x - cam.position.x, s.z - cam.position.z) > 3400) continue;
+      const t = this.t * 0.09 + s.k * 1.7;
+      s.p.x = s.x + Math.sin(t) * 14;
+      s.p.z = s.z + Math.cos(t * 0.8) * 11;
+      s.p.y = s.y + Math.sin(t * 2.1) * 3.5;
+      s.p.yaw = t * 0.4;
     }
   }
 }

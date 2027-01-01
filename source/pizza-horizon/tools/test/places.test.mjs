@@ -44,6 +44,7 @@ for (const [id, { region, baked, places }] of Object.entries(REGIONS)) {
       solids,
       P,
       places,
+      props,
     );
   const inTheWay = (x, y, z, r) =>
     [...solids.near(x, z, r + 1)]

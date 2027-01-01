@@ -12,7 +12,7 @@ export class People {
   constructor(engine, models) {
     this.e = engine;
     this.kinds = ['pedA', 'pedB', 'pedC', 'pedD', 'pedE'];
-    const cap = engine.q.peds * 2 + 260;
+    const cap = engine.q.peds * 4 + 240;
     this.walkers = [];
     this.crowd = [];
     this.max = engine.q.peds;
@@ -29,7 +29,7 @@ export class People {
       key: 'people',
     });
     this.b = this.kinds.map((k) =>
-      [0, 1].map((l) => {
+      [0, 1, 2].map((l) => {
         const src = models.get(`${k}_${l}`).geo;
         const g = new THREE.InstancedBufferGeometry();
         for (const a of ['position', 'normal', 'uv', 'color']) g.setAttribute(a, src.attributes[a]);
@@ -40,13 +40,15 @@ export class People {
         g.setAttribute('iB', B);
         const m = new THREE.Mesh(g, this.mat);
         m.frustumCulled = false;
-        m.receiveShadow = true;
+        m.receiveShadow = l < 2;
         m.renderOrder = 5;
         engine.scene.add(m);
         return { m, A, B, n: 0, cap };
       }),
     );
     this.paths = [];
+    this.pv = new THREE.Matrix4();
+    this.fr = new THREE.Frustum();
     engine.systems.push(this);
   }
   /** Pavement loops people stroll along: arrays of [x, z] corners. */
@@ -74,7 +76,8 @@ export class People {
   }
   _spawn(cam) {
     const p = cam.position;
-    const near = this.paths.filter((q) => Math.hypot(q.c[0] - p.x, q.c[1] - p.z) < 230);
+    const crowded = (this.busy?.(p.x, p.z) || 1) > 1,
+      near = this.paths.filter((q) => Math.hypot(q.c[0] - p.x, q.c[1] - p.z) < (crowded ? 120 : 230));
     if (!near.length) return;
     const q = near[Math.floor(this.R() * near.length)];
     const s = this.R() * q.len;
@@ -98,7 +101,7 @@ export class People {
       pause: 0,
     };
     this._at(w);
-    if (Math.hypot(w.x - p.x, w.z - p.z) < 45) return;
+    if (Math.hypot(w.x - p.x, w.z - p.z) < (crowded ? 24 : 45)) return;
     this.walkers.push(w);
   }
   _at(w) {
@@ -121,10 +124,11 @@ export class People {
   update(dt, cam) {
     this.t += dt;
     const p = cam.position;
-    if (this.walkers.length < this.max && Math.random() < 0.35) this._spawn(cam);
+    const max = this.max * (this.busy?.(p.x, p.z) || 1);
+    if (this.walkers.length < max && Math.random() < (max > this.max ? 0.9 : 0.35)) this._spawn(cam);
     for (let i = this.walkers.length - 1; i >= 0; i--) {
       const w = this.walkers[i];
-      if (Math.hypot(w.x - p.x, w.z - p.z) > 270 || this.walkers.length > this.max) this.walkers.splice(i, 1);
+      if (Math.hypot(w.x - p.x, w.z - p.z) > (max > this.max ? 170 : 270) || this.walkers.length > max) this.walkers.splice(i, 1);
     }
     for (const w of this.walkers) {
       // leap clear of fast cars, then carry on
@@ -200,10 +204,23 @@ export class People {
       }
     }
     for (const a of this.b) for (const l of a) l.n = 0;
+    cam.updateMatrixWorld();
+    this.fr.setFromProjectionMatrix(this.pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const F = this.fr.planes,
+      near = this.e.q.pedNear || 26;
     const put = (kind, x, y, z, yaw, ph, sp, act, seed) => {
       const d = Math.hypot(x - p.x, z - p.z);
       if (d > 280) return;
-      const b = this.b[kind][d < 34 ? 0 : 1];
+      // behind the camera there is nobody
+      if (d > 24) {
+        let out = false;
+        for (let i = 0; i < 4 && !out; i++) {
+          const f = F[i];
+          out = f.normal.x * x + f.normal.y * (y + 1) + f.normal.z * z + f.constant < -2;
+        }
+        if (out) return;
+      }
+      const b = this.b[kind][d < near ? 0 : d < near * 2.6 ? 1 : 2];
       if (b.n >= b.cap) return;
       const i = b.n++ * 4;
       b.A.array[i] = x;

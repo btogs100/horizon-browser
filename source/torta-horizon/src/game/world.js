@@ -2,7 +2,9 @@
 import { Engine } from '../render/engine.js';
 import { Towns } from '../render/towns.js';
 import { Props } from '../render/props.js';
+import { FairProps } from '../render/fairprops.js';
 import { Places } from '../world/places.js';
+import { SCREENS } from '../world/fair.js';
 import { Colliders } from '../world/colliders.js';
 import { loadModels } from '../render/models.js';
 import { CarAssets, CarView } from '../render/cars.js';
@@ -13,7 +15,7 @@ import { Traffic } from './traffic.js';
 import { Cam } from './camera.js';
 import { deriveSpec } from '../vehicle/physics.js';
 import { U } from '../render/shared.js';
-import { rng, damp } from '../core/math.js';
+import { damp } from '../core/math.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export class World {
@@ -21,12 +23,17 @@ export class World {
     const w = new World();
     w.entry = entry;
     const E = (w.engine = new Engine(canvas, entry, gfx));
-    const models = Promise.all([loadModels(entry.assets.cars), loadModels(entry.assets.props), loadModels(entry.assets.people)]);
+    const models = Promise.all([
+      loadModels(entry.assets.cars),
+      loadModels(entry.assets.props),
+      loadModels(entry.assets.people),
+      loadModels(entry.assets.fair),
+    ]);
     models.catch(() => {});
     await E.load((p, m) => progress(p * 0.8, m));
     progress(0.82, 'Opening the shutters');
     w.towns = new Towns(E);
-    const [cars, props, people] = await models;
+    const [cars, props, people, fair] = await models;
     progress(0.88, 'Waxing the cars');
     await wait(0);
     w.assets = new CarAssets(cars, people, E.q);
@@ -41,14 +48,16 @@ export class World {
       pole ? S.circle(x, z, hx, y0, y1) : S.box(x, z, hx, hz, rot, y0, y1);
     for (const [x0, z0, x1, z1, y0, y1] of E.walls) S.wall(x0, z0, x1, z1, y0, y1);
     w.props = new Props(E, props);
-    w.places = new Places(E, w.props, w.towns, S, entry.places, entry.placesBaked);
+    w.fair = new FairProps(E, fair, SCREENS);
+    w.places = new Places(E, w.props, w.towns, S, entry.places, entry.placesBaked, w.fair);
     w.sim = new Sim({ ground: E.ground, solids: S, plants: E.plants, props: w.props, view: w.view, fx: w.fx });
     w.sim.cam = E.camera;
+    w.places.fx = w.fx;
     w.cam = new Cam(E.camera, E.ground, w.view);
     w.cam.solids = S;
     const parked = w.towns.list.flatMap((t) => t.spots.parked);
     // the car meet by the festival entrance: [x, z, yaw, car, livery]
-    for (const [x, z, yaw, id, team] of entry.places.festival?.cars || []) {
+    for (const [x, z, yaw, id, team] of w.places.fair?.cars || []) {
       const c = entry.cars.find((q) => q.id === id);
       if (c)
         parked.push([
@@ -71,53 +80,16 @@ export class World {
     w.sim.traffic = w.traffic;
     w.people = new People(E, people);
     for (const t of w.towns.list) w.people.addPaths(t.id, t.paths, t.y + 0.14);
-    const F = entry.places.festival;
-    if (F?.walks) w.people.addPaths('festival', F.walks, E.ground.height(F.x, F.z));
-    w._crowds();
+    const A = w.places.fair;
+    if (A) {
+      w.people.addPaths('festival', A.walks, A.y);
+      for (const L of A.crowds) w.people.addCrowd(L);
+      // the festival is full
+      w.people.busy = (x, z) => (Math.hypot(x - A.T.x, z - A.T.z) < 290 ? 3 : 1);
+    }
     w.carById = Object.fromEntries(entry.cars.map((c) => [c.id, c]));
     progress(0.97, 'Tuning the radio');
     return w;
-  }
-  /** The festival audience: rows in front of the stage and small groups around the stands. */
-  _crowds() {
-    const P = this.places,
-      G = this.engine.ground,
-      R = rng(41);
-    const L = [];
-    if (P.stage) {
-      const [sx, , sz] = P.stage;
-      for (let i = 0; i < 150; i++) {
-        const x = sx + R.range(-17, 17),
-          z = sz - 11 - Math.pow(R(), 1.3) * 24;
-        L.push({
-          x,
-          z,
-          y: G.height(x, z),
-          yaw: Math.atan2(sx - x, sz - z) + R.range(-0.3, 0.3),
-          act: R() < 0.55 ? 2 : R() < 0.5 ? 1 : 0,
-        });
-      }
-    }
-    this.people.addCrowd(L);
-    const M = [];
-    // nobody stands in the middle of the avenue
-    const c = P.festival?.carpet,
-      road = (x, z) => {
-        if (!c) return false;
-        const a = (c[2] * Math.PI) / 180;
-        return Math.abs(-(x - c[0]) * Math.cos(a) + (z - c[1]) * Math.sin(a)) < 11;
-      };
-    for (const p of this.props.all)
-      if (p.fest && (p.type === 'stand' || p.type === 'tent'))
-        for (let i = 0; i < 5; i++) {
-          const a = R() * 6.28,
-            d = R.range(p.type === 'tent' ? 5.4 : 2.6, 8);
-          const x = p.x + Math.sin(a) * d,
-            z = p.z + Math.cos(a) * d;
-          if (road(x, z)) continue;
-          M.push({ x, z, y: G.height(x, z), yaw: R() * 6.28, act: R() < 0.15 ? 1 : 0 });
-        }
-    this.people.addCrowd(M);
   }
   spec(rec) {
     const car = this.carById[rec.id];
@@ -130,7 +102,7 @@ export class World {
     c.updateMatrixWorld();
     await this.engine.settle(c);
     this.towns.settle(c);
-    this.props.dirty = true;
+    this.props.dirty = this.fair.dirty = true;
     U.uFogY.value = Math.max(0, this.engine.ground.height(x, z));
   }
   /** One frame of the living world. `slow` scales time for photo mode and pauses. */

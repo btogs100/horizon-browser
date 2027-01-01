@@ -55,6 +55,10 @@ Everything can be changed under Settings > Controls.
 
 The six views are chase (the default), far chase, first person, dash, hood and bumper, in that order. The game remembers the one you used last.
 
+## The fair
+
+The Timber County Fair is a town of its own, 600 m across, where Main Street leads past the longest pizza of the county to a quilt as big as a parking lot. Around it: brick ovens with tables for a few hundred, pies and quilts, livestock barns, a rodeo with barrel racers, a midway, a fun park with a wooden roller coaster called The Splinter and a corn dog one falls down from, a stage that is an oven, a lumberjack show, pumpkins that had to come by truck, a corn maze, a monster truck, and a dirt arena for your own car. Drive through all of it. The lights come on after dark.
+
 ## The way up the mountain
 
 There are six stops: Bunting, Halfmile, Painted Mare, Lost Nickel, Snowbell and the Big Slice. Finish two events around a town on the podium and its champion wants to race you. Beat them and the gates on the roads to the next town go up. Every time that happens, the snow line comes down a little further. The last race goes from Snowbell to the oven on the summit, with all five champions and Cass Whitlock, who has won it three years in a row.

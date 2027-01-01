@@ -53,17 +53,43 @@ const person = (o) => {
   if (o.apron) A(box(0.27, 0.5, 0.02, 0), 0, 5, { t: [0, 1.0, 0.122] });
   return m;
 };
-const put = (id, m, lod = true, ao = true) => {
+/** A person of forty-eight triangles, for everybody who is only a dot in the crowd. */
+const dot = (o) => {
+  const m = new Mesh();
+  const A = (w, h, d, part, slot, t) => {
+    const g = box(w, h, d);
+    g.paint('#ffffff', (part + 0.5) / 8, (slot + 0.5) / 8);
+    m.add(g, xf({ t }));
+  };
+  A(0.34, 0.54, 0.22, 0, 1, [0, 1.17, 0]);
+  const w = o.hat === 'straw' ? 0.34 : o.hat === 'beret' ? 0.24 : 0.2;
+  A(w, 0.28, w, 1, 3, [0, 1.66, 0]);
+  if (o.skirt) A(0.44, 0.5, 0.4, 0, 5, [0, 0.7, 0]);
+  else A(0.34, 0.5, 0.2, 0, 2, [0, 0.7, 0]);
+  A(0.24, 0.46, 0.14, 0, o.skirt ? 0 : 2, [0, 0.23, 0]);
+  // nobody sees the soles
+  const i = [];
+  for (let k = 0; k < m.i.length; k += 3) if (!(m.n[m.i[k] * 3 + 1] < -0.9)) i.push(m.i[k], m.i[k + 1], m.i[k + 2]);
+  m.i = i;
+  return m;
+};
+const put = (id, m, o = null, ao = true) => {
   if (ao) bakeAO([m], [], { rays: 28, dist: 0.5, floor: false });
   W.put(`${id}_0`, m, 'people');
-  if (lod) W.put(`${id}_1`, simplifyMesh(m, 0.24, 0.05), 'people');
-  console.log(id, m.i.length / 3, lod ? simplifyMesh(m, 0.24, 0.05).i.length / 3 : '');
+  if (o) {
+    W.put(`${id}_1`, simplifyMesh(m, 0.2, 0.06), 'people');
+    W.put(`${id}_2`, dot(o), 'people');
+  }
+  console.log(id, m.i.length / 3, o ? simplifyMesh(m, 0.2, 0.06).i.length / 3 : '', o ? dot(o).i.length / 3 : '');
 };
-put('pedA', person({ hat: 'straw' }));
-put('pedB', person({ hat: 'long', skirt: true }));
-put('pedC', person({ hat: 'beret', bag: true }));
-put('pedD', person({ hat: 'bun', apron: true }));
-put('pedE', person({ hat: 'short' }));
+for (const [id, o] of Object.entries({
+  pedA: { hat: 'straw' },
+  pedB: { hat: 'long', skirt: true },
+  pedC: { hat: 'beret', bag: true },
+  pedD: { hat: 'bun', apron: true },
+  pedE: { hat: 'short' },
+}))
+  put(id, person(o), o);
 {
   // seated driver. uv.y slots reuse the same meaning; the car renderer tints slot 1 with the team color
   const m = new Mesh();
@@ -103,7 +129,7 @@ put('pedE', person({ hat: 'short' }));
       2,
     );
   }
-  put('driver', m, false);
+  put('driver', m);
 }
 {
   // steering wheel, facing the driver (-z), radius 0.18
@@ -131,7 +157,7 @@ put('pedE', person({ hat: 'short' }));
     });
   A(box(0.035, 0.014, 0.018, 0.003), '#d8412f', 0.6, 0, { t: [0, 0.178, 0] });
   A(cyl(0.022, 0.2, 8, 0.022, 'z'), '#26252a', 0.5, 0, { t: [0, 0, 0.12] });
-  put('swheel', m, false);
+  put('swheel', m);
 }
 const size = await W.save(path.join(src, 'assets/people.glb'));
 console.log(`people.glb ${(size / 1024).toFixed(0)} KB`);

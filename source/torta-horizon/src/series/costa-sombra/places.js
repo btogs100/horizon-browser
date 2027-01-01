@@ -1,25 +1,12 @@
 // What stands where in Costa Sombra: landmarks to discover, the festival ground, roadside furniture.
 // Positions are meters; `at` names a road node and `off` moves away from it. Yaw is in degrees (0 faces south, 90 faces east).
 
-/** The festival avenue runs from the car park to the big wheel. `s` is meters along it, `o` meters to its right. */
-const AVENUE = { x: 604, z: 872, yaw: 60 };
+/** The festival avenue runs from the road to the plaza and on to the main stage. `s` is meters along it, `o` meters to its right. */
+const AVENUE = { x: 620.6, z: 831.9, yaw: 18.36 };
 const ave = (s, o) => {
   const a = (AVENUE.yaw * Math.PI) / 180;
   return [+(AVENUE.x + Math.sin(a) * s - Math.cos(a) * o).toFixed(1), +(AVENUE.z + Math.cos(a) * s + Math.sin(a) * o).toFixed(1)];
 };
-const every = (from, to, step, fn) =>
-  Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => fn(from + i * step, i)).flat();
-const LEFT = AVENUE.yaw + 90,
-  RIGHT = AVENUE.yaw - 90;
-/** Stalls face the avenue. The right-hand row leaves a gap so that the stage can be seen. */
-const stalls = every(40, 188, 12.5, (s, i) => {
-  const L = [];
-  L.push([i % 3 === 1 ? 'tent' : 'stand', ...ave(s, i % 3 === 1 ? -20.5 : -17), LEFT + 180, 1]);
-  if (s < 112 || s > 152) L.push([i % 3 === 2 ? 'tent' : 'stand', ...ave(s, i % 3 === 2 ? 20.5 : 17), RIGHT + 180, 1]);
-  L.push(['umbrella', ...ave(s + 5.6, i % 2 ? -15.4 : -19), 40 * i, 1]);
-  if (s < 112 || s > 152) L.push(['umbrella', ...ave(s + 6.2, i % 2 ? 19 : 15.4), 70 * i, 1]);
-  return L;
-});
 
 export default {
   /** The title picture: where the car stands, which way it points, and the camera around it (degrees and meters). */
@@ -214,79 +201,35 @@ export default {
     },
   ],
 
-  /** Festival Mediodía: [prop, x, z, yaw, scale]. Props too close to a road are moved aside when the world loads. */
+  /** The festival ground. Everything between the gates is set up in src/world/fair.js. */
   festival: {
     name: 'Festival Mediodía',
-    x: 640,
-    z: 905,
-    r: 62,
-    park: [604, 872, 60],
+    /** The ground is laid out in world/fair.js. */
+    fairground: true,
+    x: 620,
+    z: 830,
+    r: 330,
+    park: [AVENUE.x, AVENUE.z, AVENUE.yaw],
     props: [
-      ['stage', 660, 1040, 180, 1],
-      ['wheelbase', 800, 985, 200, 1],
       ['gate', 420, 868, 'road', 1],
       ['gate', 900, 690, 'road', 1],
-      ...stalls,
-      ...every(32, 200, 14, (s) => [['papel', ...ave(s, 0), AVENUE.yaw, 1]]),
-      ['kiosk', ...ave(86, -52), 0, 0.95],
-      ['fountain', ...ave(200, 0), 0, 1.25],
-      // a second row of bigger tents behind the stalls, and two by the stage
-      ...every(48, 176, 32, (s) => [['tent', ...ave(s, -36), 0, 1.25]]),
-      ['tent', ...ave(62, 38), 0, 1.25],
-      ['tent', ...ave(94, 40), 0, 1.25],
-      ['tent', 620, 1046, 0, 1.2],
-      ['tent', 702, 1044, 0, 1.2],
-      ...every(-22, 22, 11, (s) => [
-        ['bale', ...ave(s, -23.5), RIGHT, 1],
-        ['bale', ...ave(s, 23.5), RIGHT, 1],
-      ]),
-      ['barrier', 646, 1016, 0, 1],
-      ['barrier', 649, 1016, 0, 1],
-      ['barrier', 652, 1016, 0, 1],
-      ['barrier', 668, 1016, 0, 1],
-      ['barrier', 671, 1016, 0, 1],
-      ['barrier', 674, 1016, 0, 1],
       ['sign', 330, 880, 90, 1],
       ['sign', 985, 655, 240, 1],
     ],
-    flags: {
-      ring: [690, 930, 158, 34],
-      at: [
-        ...every(-24, 24, 12, (s) => [ave(s, -21), ave(s, 21)]),
-        // both sides of the way to the stage
-        ...every(30, 92, 15, (o) => [ave(116, o), ave(149, o)]),
-      ],
-      colors: ['#d8412f', '#f2b134', '#1b7f79', '#f05d8a', '#8fb339'],
-    },
     /** A long carpet of dyed sawdust down the middle of the avenue: [x, z, yaw, width, length]. */
-    carpet: [...ave(82, 0), AVENUE.yaw, 15, 78],
-    /** The car meet by the entrance: [x, z, yaw, car id, team livery or -1]. */
-    cars: ['chamuco', 'cabriola', 'taleggio', 'mezquite', 'serenata', 'telerita', 'pecorino'].flatMap((id, i) => [
-      [...ave(-19 + i * 6.4, -14.5), RIGHT - 32, id, i % 3 === 2 ? i : -1],
-      [
-        ...ave(-19 + i * 6.4, 14.5),
-        LEFT + 32,
-        ['fusilli', 'alacran', 'bolillo', 'kiri', 'zafarrancho', 'llamarada', 'cenzontle'][i],
-        i % 3 === 0 ? i + 3 : -1,
-      ],
-    ]),
-    /** Loops that visitors stroll around. */
-    walks: [
-      [ave(30, -12.6), ave(196, -12.6), ave(196, -28), ave(30, -28)],
-      [ave(30, 12.6), ave(110, 12.6), ave(110, 28), ave(30, 28)],
-      [ave(154, 12.6), ave(196, 12.6), ave(196, 28), ave(154, 28)],
-      [ave(120, 24), ave(145, 24), ave(145, 84), ave(120, 84)],
-      [ave(-24, -19), ave(24, -19), ave(24, -27), ave(-24, -27)],
-      [ave(-24, 19), ave(24, 19), ave(24, 27), ave(-24, 27)],
-    ],
-    balloons: [
-      [560, 1120, 62],
-      [760, 1110, 88],
-      [900, 960, 74],
-      [420, 1010, 105],
-      [660, 640, 96],
-      [250, 760, 120],
-      [1080, 820, 138],
+    carpet: [...ave(53, 0), AVENUE.yaw, 15, 74],
+    /** Show cars around the plaza: [car id, team livery or -1]. */
+    cars: [
+      ['chamuco', -1],
+      ['cabriola', 3],
+      ['taleggio', 2],
+      ['serenata', -1],
+      ['llamarada', 6],
+      ['fusilli', 4],
+      ['alacran', -1],
+      ['zafarrancho', 5],
+      ['cenzontle', -1],
+      ['pecorino', 7],
     ],
   },
 

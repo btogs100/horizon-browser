@@ -19,7 +19,7 @@ export default {
   place: 'The Big Lap',
   state: 'Australia',
   festival: places.festival.name,
-  tagline: 'A tenth of a horizon. Eat it in the car.',
+  tagline: 'Three tenths of a horizon. Eat it in the car.',
   region,
   baked,
   palette,

@@ -197,7 +197,7 @@ export class Fair {
         u + Math.sin(a) * q,
         v + Math.cos(a) * q,
         a / D + 180 + this.R.range(-30, 30),
-        this.R() < 0.2 ? 5 - 4 * (this.R() < 0.7) : 0,
+        this.R() < 0.2 ? 1 + (this.R() > 0.7) : 0,
       ];
     });
   }

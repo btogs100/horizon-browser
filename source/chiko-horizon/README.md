@@ -6,7 +6,7 @@ Every roadhouse on it has the same loyalty card next to the till: buy six, the s
 
 This is an original game. The land, the towns, the people, the cars, the menus and the music were all made for it.
 
-"Horizon Browser" is a series of games with numbers from .1 to .6. This is .3, a tenth of a horizon, eat it in the car. The other ones so far are Pizza Horizon .1, Cre-Pasta Horizon .2 and Torta Horizon .5.
+"Horizon Browser" is a series of games with numbers from .1 to .6. This is .3, three tenths of a horizon, eat it in the car. The other ones so far are Pizza Horizon .1, Cre-Pasta Horizon .2 and Torta Horizon .5.
 
 Chiko is a trademark of its owner. This is a fan-made parody that has nothing to do with the company or the product: it uses no logo, no packaging and no advertising of theirs, and the rolls in it are made of triangles.
 

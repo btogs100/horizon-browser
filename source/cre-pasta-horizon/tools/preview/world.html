@@ -15,12 +15,18 @@
   }
 </style>
 <canvas id="c"></canvas>
+<script>
+  addEventListener('unhandledrejection', () => (window.failed = true));
+  addEventListener('error', () => (window.failed = true));
+</script>
 <script type="module">
   // Land, roads, plants and towns of one entry, without the game around them. Driven by scripts through window.shot().
   import { Engine } from '/src/render/engine.js';
   import { Towns } from '/src/render/towns.js';
   import { U } from '/src/render/shared.js';
   import { Props } from '/src/render/props.js';
+  import { FairProps } from '/src/render/fairprops.js';
+  import { SCREENS } from '/src/world/fair.js';
   import { loadModels } from '/src/render/models.js';
   import { Places } from '/src/world/places.js';
   import { Colliders } from '/src/world/colliders.js';
@@ -48,7 +54,15 @@
   while (!T.ready) await new Promise((r) => setTimeout(r, 10));
   if (q.get('places') !== '0' && placesBaked.landmarks) {
     const props = new Props(E, await loadModels(`/src/series/${id}/assets/props.glb`));
-    window.P = new Places(E, props, T, new Colliders(), places, placesBaked);
+    const fp = (window.FP = new FairProps(E, await loadModels(`/src/series/${id}/assets/fair.glb`), SCREENS));
+    window.P = new Places(E, props, T, new Colliders(), places, placesBaked, fp);
+    const { People } = await import('/src/render/people.js');
+    const F = (window.F = new People(E, await loadModels(`/src/series/${id}/assets/people.glb`)));
+    for (const t of T.list) F.addPaths(t.id, t.paths, t.y + 0.14);
+    if (P.fair) {
+      F.addPaths('fair', P.fair.walks, P.fair.y);
+      for (const L of P.fair.crowds) F.addCrowd(L);
+    }
   }
   window.E = E;
   window.U = U;
@@ -59,7 +73,7 @@
       cam = E.camera;
     E.hour = o.hour ?? 10;
     E.sky.setWeather(o.weather || 'clear', true);
-    E.sky.setSnowLine(o.snow ?? 700);
+    E.sky.setSnowLine?.(o.snow ?? 700);
     if (o.fresh != null) E.sky.fresh = o.fresh;
     G.snowLine = o.snow ?? 700;
     cam.fov = o.fov ?? 60;
@@ -69,8 +83,14 @@
     U.uFogY.value = Math.max(0, G.height(from[0], from[2]));
     await E.settle(cam, 20000);
     T.settle(cam);
+    // let everything that moves move for a while
+    if (window.P) for (let i = 0; i < (o.run ?? 40); i++) P.update(0.25, cam);
+    if (window.F) {
+      F.walkers.length = 0;
+      for (let i = 0; i < 400; i++) F._spawn(cam);
+    }
     for (let i = 0; i < 3; i++) {
-      E.time = 10 + i * 0.016;
+      E.time = (o.time ?? 10) + i * 0.016;
       E.update(0.016, 0.016);
     }
     E.sky.refreshEnv(E.time, true);

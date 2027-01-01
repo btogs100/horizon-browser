@@ -112,14 +112,23 @@ To build new bodies, describe them in `car-designs.mjs` and run the builder for 
 ```
 node tools/models/build.mjs <entry>
 node tools/models/props.mjs <entry>
+node tools/models/fair.mjs <entry>
 node tools/models/people.mjs <entry>
 ```
 
 A sheet is a set of curves along the car (`plan`, `deck`, `belt`, `sill`), a `house` with windows, and shapes drawn on the body in side, front, rear and top view. Some options for unusual cars: `open` leaves the wheels in the open on visible suspension arms, `guards` adds mudguards that follow them, `rF` gives the front wheels their own size, `spat` covers the rear wheels, `popups` raises the headlamps, `plates` adds flat fins, `wing` takes one wing or a list, and `top` is the height up to which liveries stretch when something like a tail or a rack sticks out above the body.
 
-The three builders make the geometry, bake ambient occlusion, create the detail levels and write meshopt-compressed glTF. With the dev server running, `http://localhost:5180/tools/preview/cars.html` shows the whole roster on one page (`?ids=sprout,marmot&cols=2&az=120` for a closer look). Models made in Blender work too, as long as the node names and the vertex attributes match what `src/render/models.js` reads.
+The builders make the geometry, bake ambient occlusion, create the detail levels and write meshopt-compressed glTF. With the dev server running, `http://localhost:5180/tools/preview/cars.html` shows the whole roster on one page (`?ids=sprout,marmot&cols=2&az=120` for a closer look). Models made in Blender work too, as long as the node names and the vertex attributes match what `src/render/models.js` reads.
 
 The builder also stores where the cabin is (`cab`: front end, rear end and half width in meters). Bodywork in that region turns dark when the player looks out from the driver's seat. The places of the four cameras on the car are worked out from the finished body in `src/render/viewpoints.js`. With a new body, look at first person, dash, hood and bumper once: keys 3 to 6.
+
+## The fairground
+
+With `fairground: true` in the `festival` of `places.js`, `src/world/fair.js` fills the flat ground with a festival. Its class lays out streets and blocks in meters from the middle of the ground: `u` runs along one direction, `v` along the other, and `LOOK.at` says where the middle is and how far it is turned. The tools it uses are in `fairkit.js`: `lane` draws a street and hangs lamps over it, `front` and `row` line up stalls with people waiting in front of them, `tables`, `audience`, `camp`, `lot`, `arena`, `maze` and `scatter` fill an area, `ride` and `gadget` set down something that moves. Without `fairground`, a festival is what stands in its `props`, with `flags` in a ring and `balloons`; that is how the sample entry does it.
+
+The models come from `tools/models/fair.mjs`. `fair-common.mjs` has what every festival needs, `fair-look.mjs` the colors and the names over the doors, and `fair-own.mjs` the things only this one has. `infoOf` in `src/world/fair-info.js` says how big a thing is, from how far away it can be seen, and what it lights up at night.
+
+With the dev server running, `tools/preview/fair.html` shows the models and `tools/preview/world.html` the finished ground. `npm test` checks that every street can be driven from end to end, that there is a way from the parking spot to the road, and that there is a model for everything.
 
 ## Keep it original
 

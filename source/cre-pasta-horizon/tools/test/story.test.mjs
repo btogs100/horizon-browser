@@ -22,7 +22,7 @@ const source = fs.readFileSync(new URL('../../src/series/noodle-line/index.js', 
 const bare = source
   .replace(/^import .*$/gm, '')
   .replace(
-    /\b(carsUrl|propsUrl|peopleUrl|region|baked|palette|cars|placesBaked|events|calendar|music|people)\b(?=[,\s}])/g,
+    /\b(carsUrl|propsUrl|fairUrl|peopleUrl|region|baked|palette|cars|placesBaked|events|calendar|music|people)\b(?=[,\s}])/g,
     'null',
   )
   .replace(/^ {2}null,$/gm, '')

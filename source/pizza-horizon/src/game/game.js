@@ -132,6 +132,17 @@ export class Game {
       { preset: this.loadedPreset, custom: S.gfx.custom, autoScale: S.gfx.autoScale },
       (p, m) => this.ui.loading(p, m),
     );
+    // light is quicker than sound, also at a festival
+    if (this.w.places.fair)
+      this.w.places.fair.onBurst = (x, y, z, at) => {
+        const c = this.w.engine.camera.position,
+          d = Math.hypot(x - c.x, y - c.y, z - c.z);
+        if (d > 1300) return;
+        setTimeout(
+          () => this.audio.play('boom', { at: { x, y, z }, gain: 5, rate: 0.84 + Math.random() * 0.34 }),
+          (at + d / 340) * 1000,
+        );
+      };
     const w = this.w,
       E = w.engine;
     this.ui.loading(0.98, 'Unfolding the map');
@@ -1960,7 +1971,9 @@ export class Game {
       // thin, windy air above the trees
       this.high = sat((c.y - 380) / 320);
       const st = w.places.stage;
-      this.crowdK = st ? sat(1.15 - Math.hypot(st[0] - c.x, st[2] - 12 - c.z) / 120) : 0;
+      this.crowdK = st ? sat(1.15 - Math.hypot(st[0] - c.x, st[2] - c.z) / 120) : 0;
+      const F = w.places.fair?.T;
+      this.fairD = F ? Math.hypot(c.x - F.x, c.z - F.z) : 1e4;
       if (this.race?.crowd) {
         const f = this.race.crowd.list[0];
         this.crowdK = Math.max(this.crowdK, sat(1.1 - Math.hypot(f.x - c.x, f.z - c.z) / 70));
@@ -2003,6 +2016,7 @@ export class Game {
       train: w.places.train && w.places.train.dist < 420 ? { at: w.places.train.cars[0].p, v: w.places.train.v } : null,
       bell: this._bell(),
       crowd: this.crowdK,
+      fair: sat(1.45 - (this.fairD ?? 1e4) / 430),
       town: this.town,
       scrape: P?.scrapeT > 0 ? P.scrape : 0,
     });

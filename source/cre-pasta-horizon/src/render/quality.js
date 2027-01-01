@@ -20,6 +20,9 @@ export const PRESETS = {
     bloom: false,
     water: 0,
     peds: 14,
+    /** Distances of the detail levels of festival props, and of people. */
+    propLod: 0.55,
+    pedNear: 16,
     traffic: 9,
     particles: 220,
     impostor: 128,
@@ -47,6 +50,9 @@ export const PRESETS = {
     bloom: true,
     water: 1,
     peds: 26,
+    /** Distances of the detail levels of festival props, and of people. */
+    propLod: 0.75,
+    pedNear: 22,
     traffic: 14,
     particles: 420,
     impostor: 192,
@@ -74,6 +80,9 @@ export const PRESETS = {
     bloom: true,
     water: 1,
     peds: 40,
+    /** Distances of the detail levels of festival props, and of people. */
+    propLod: 1,
+    pedNear: 28,
     traffic: 20,
     particles: 700,
     impostor: 256,
@@ -101,6 +110,9 @@ export const PRESETS = {
     bloom: true,
     water: 1,
     peds: 60,
+    /** Distances of the detail levels of festival props, and of people. */
+    propLod: 1.3,
+    pedNear: 36,
     traffic: 26,
     particles: 1100,
     impostor: 256,

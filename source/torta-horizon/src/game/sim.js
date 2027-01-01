@@ -253,7 +253,7 @@ export class Sim {
     v.vz *= 1 - k * 0.8;
     const m = 1 / (1 + o.knock * 0.012);
     p.dyn = true;
-    this.props.moving.add(p);
+    (p.home || this.props).moving.add(p);
     this.loose.push({
       o,
       p,
@@ -309,8 +309,8 @@ export class Sim {
       ) {
         [p.x, p.y, p.z, p.yaw, p.pitch, p.roll] = l.home;
         p.dyn = false;
-        this.props.moving.delete(p);
-        this.props.touch();
+        (p.home || this.props).moving.delete(p);
+        (p.home || this.props).touch();
         l.o.off = false;
         const o = l.o;
         this.solids._add(o, Math.hypot(o.hx, o.hz));

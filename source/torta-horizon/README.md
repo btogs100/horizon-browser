@@ -51,6 +51,10 @@ Everything can be changed under Settings > Controls.
 
 The six views are chase (the default), far chase, first person, dash, hood and bumper, in that order. The game remembers the one you used last.
 
+## The festival
+
+Festival Mediodía is a town of its own, 660 m across, on both sides of the main road. Marigold arches, strings of cut paper and a carpet of dyed sawdust lead from the road to a plaza with a flower painted on the ground. Around it: the sun stage and the brass stage, a wrestling ring, a market, alleys full of games and food, a meadow with kites, paper animals as big as trucks, a tower of fireworks, and a fun park with a big wheel, a roller coaster called La Iguana and a drop tower called No Pica. Drive through all of it. After dark the lanterns go up.
+
 ## Convoys: driving together
 
 Up to eight players share the roads, the weather and the time of day. They see each other's cars and paint, on the map too, can touch or not as they like, send short messages, and race each other in any event that has rivals. Open the Convoy page in the menu to start one, to join one from the list, or to join with a code such as `mole-417`.

@@ -120,6 +120,18 @@ export class MapArt {
       g.fillRect(t.cols[0] - 6, t.rows[0] - 6, t.cols.at(-1) - t.cols[0] + 12, t.rows.at(-1) - t.rows[0] + 12);
       g.restore();
     }
+    // the festival ground with its blocks and lanes
+    const fair = this.e.fair;
+    if (fair) {
+      g.save();
+      g.translate(fair.T.x, fair.T.z);
+      g.rotate(fair.T.rot);
+      for (const [u, v, w, d, color] of fair.plan()) {
+        g.fillStyle = color;
+        g.fillRect(u, v, w, d);
+      }
+      g.restore();
+    }
     return (this.img = c);
   }
   /** Draws land and roads. s = pixels per meter. The context must already be centered on (cx, cz) in world meters. */

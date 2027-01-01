@@ -488,10 +488,10 @@ export class UI {
             );
           }),
         ),
-        h('p', { style: 'margin:.8rem 0' }, car.blurb),
+        h('p', { style: 'margin:.5rem 0' }, car.blurb),
         h(
           'div',
-          { class: 'swatches', style: 'margin-bottom:1rem' },
+          { class: 'swatches', style: 'margin-bottom:.4rem' },
           car.paints.map((p, i) =>
             h('button', {
               class: 'sw',
@@ -512,7 +512,7 @@ export class UI {
           field('Driver name', name),
           h(
             'div',
-            { class: 'field wide' },
+            { class: 'field has-seg' },
             h('div', { class: 'l' }, 'Rivals'),
             seg(
               DIFFICULTY.map((d) => ({ id: d.id, name: d.name, note: d.note })),
@@ -526,7 +526,7 @@ export class UI {
         ),
         h(
           'div',
-          { style: 'margin-top:1.1rem' },
+          { style: 'margin-top:.8rem' },
           btn(
             'Take the keys',
             () => {

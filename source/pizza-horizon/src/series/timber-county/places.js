@@ -1,26 +1,12 @@
 // What stands where in Timber County: landmarks to discover, the county fair, road gates, the railroad, the gondola and forgotten cars.
 // Positions are meters; `at` names a road node and `off` moves away from it. Yaw is in degrees (0 faces south, 90 faces east).
 
-/** The fair's main street runs from the parking lot to the big wheel. `s` is meters along it, `o` meters to its right. */
+/** The fair's main street runs from the highway to the big wheel. `s` is meters along it, `o` meters to its right. */
 const STREET = { x: 1996, z: 1040, yaw: 90 };
 const st = (s, o) => {
   const a = (STREET.yaw * Math.PI) / 180;
   return [+(STREET.x + Math.sin(a) * s - Math.cos(a) * o).toFixed(1), +(STREET.z + Math.cos(a) * s + Math.sin(a) * o).toFixed(1)];
 };
-const every = (from, to, step, fn) =>
-  Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => fn(from + i * step, i)).flat();
-const LEFT = STREET.yaw + 90,
-  RIGHT = STREET.yaw - 90;
-/** Ovens and tents face the street. The right-hand row leaves a gap so that the stage can be seen. */
-const stalls = every(40, 188, 12.5, (s, i) => {
-  const L = [];
-  L.push([i % 3 === 1 ? 'tent' : 'stand', ...st(s, i % 3 === 1 ? -20.5 : -17), LEFT + 180, 1]);
-  if (s < 112 || s > 152) L.push([i % 3 === 2 ? 'tent' : 'stand', ...st(s, i % 3 === 2 ? 20.5 : 17), RIGHT + 180, 1]);
-  L.push([i % 2 ? 'pumpkins' : 'table', ...st(s + 6.2, i % 2 ? -15.8 : -21), 40 * i, 1]);
-  if (s < 112 || s > 152) L.push([i % 2 ? 'table' : 'pumpkins', ...st(s + 6.2, i % 2 ? 21 : 15.8), 70 * i, 1]);
-  return L;
-});
-
 export default {
   /** The title picture: where the car stands, which way it points, and the camera around it (degrees and meters). */
   title: { at: st(13, 1.2), turn: STREET.yaw - 146, from: STREET.yaw - 176, sweep: 24, r: 11.5, h: 1.35, aim: 1.75 },
@@ -30,8 +16,8 @@ export default {
     {
       id: 'cutter',
       name: 'The Cutter',
-      x: st(236, 0)[0],
-      z: st(236, 0)[1],
+      x: st(231, 0)[0],
+      z: st(231, 0)[1],
       r: 70,
       reward: 2000,
       note: 'The biggest wheel at the fair. It has never cut anything, but the crust jokes write themselves.',
@@ -320,86 +306,38 @@ export default {
     },
   ],
 
-  /** The Timber County Fair: [prop, x, z, yaw, scale]. Props too close to a road are moved aside when the world loads. */
+  /** The Timber County Fair: its gates and signs, [prop, x, z, yaw, scale]. Everything between them is set up in src/world/fair.js. */
   festival: {
     name: 'Timber County Fair',
+    /** The ground is laid out in world/fair.js. */
+    fairground: true,
     x: 2030,
     z: 1070,
     r: 62,
-    park: [STREET.x, STREET.z, 270],
+    park: [STREET.x, STREET.z, STREET.yaw],
     /** Center and size of the area kept free of trees. */
-    clear: [2110, 1060, 210],
+    clear: [1960, 1040, 300],
     props: [
-      ['stage', ...st(132, 100), 0, 1],
-      ['wheelbase', ...st(236, 0), STREET.yaw + 160, 1],
       ['gate', 1908, 822, 'road', 1],
       ['gate', 1968, 1272, 'road', 1],
       ['gate', 2043, 619, 'road', 1],
-      ...stalls,
-      ...every(32, 200, 14, (s) => [['bulbs', ...st(s, 0), STREET.yaw, 1]]),
-      ['kiosk', ...st(150, -58), 0, 1],
-      ['fountain', ...st(200, 0), 0, 1.15],
-      ['barn', ...st(74, -60), 0, 1],
-      ['watertower', ...st(206, -58), 0, 1],
-      ['bale', ...st(60, -50), 10, 1],
-      ['bale', ...st(62.4, -50), -6, 1],
-      ['bale', ...st(88, -50), 24, 1],
-      // a second row of bigger tents behind the ovens, and two by the stage
-      ['tent', ...st(112, -37), 0, 1.25],
-      ['tent', ...st(176, -37), 0, 1.25],
-      ['tent', ...st(46, 38), 0, 1.25],
-      ['tent', ...st(78, 40), 0, 1.25],
-      ['tent', ...st(176, 38), 0, 1.25],
-      ['tent', ...st(90, 104), 0, 1.2],
-      ['tent', ...st(176, 104), 0, 1.2],
-      ...every(-14, 22, 9, (s) => [
-        ['bale', ...st(s, -24), RIGHT, 1],
-        ['bale', ...st(s, 24), RIGHT, 1],
-      ]),
-      ...[-14, -11, -8, 8, 11, 14].map((d) => ['barrier', ...st(132 + d, 76), 0, 1]),
       ['sign', 1872, 860, 200, 1],
       ['sign', 1950, 1330, 20, 1],
     ],
-    flags: {
-      ring: [2110, 1062, 172, 34],
-      at: [
-        ...every(-14, 24, 12, (s) => [st(s, -21), st(s, 21)]),
-        // both sides of the way to the stage
-        ...every(30, 92, 15, (o) => [st(116, o), st(149, o)]),
-      ],
-      colors: ['#b8402c', '#e3a53a', '#2f5a4f', '#f1e6cc', '#5f87a0'],
-    },
     /** The longest pizza in the county, laid out down the middle of the street: [x, z, yaw, width, length]. */
-    carpet: [...st(82, 0), STREET.yaw, 11, 78],
-    /** The car meet by the entrance: [x, z, yaw, car id, team livery or -1]. */
-    cars: ['wicker', 'thunderhead', 'magpie', 'homestead', 'sundown', 'krispig'].flatMap((id, i) => [
-      [...st(-10 + i * 6.8, -14.5), RIGHT - 32, id, i % 3 === 2 ? i : -1],
-      [
-        ...st(-10 + i * 6.8, 14.5),
-        LEFT + 32,
-        ['tumbleweed', 'marmot', 'sprout', 'rattler', 'biscotto', 'prospector'][i],
-        i % 3 === 0 ? i + 3 : -1,
-      ],
-    ]),
-    /** Loops that visitors stroll around. */
-    walks: [
-      [st(30, -12.6), st(196, -12.6), st(196, -29), st(30, -29)],
-      [st(30, 12.6), st(110, 12.6), st(110, 29), st(30, 29)],
-      [st(154, 12.6), st(196, 12.6), st(196, 29), st(154, 29)],
-      [st(120, 24), st(145, 24), st(145, 74), st(120, 74)],
-      [st(-14, -19), st(24, -19), st(24, -27), st(-14, -27)],
-      [st(-14, 19), st(24, 19), st(24, 27), st(-14, 27)],
-      [st(60, -46), st(160, -46), st(160, -50), st(60, -50)],
-    ],
-    balloons: [
-      [2060, 1240, 62],
-      [2230, 1160, 88],
-      [2290, 960, 74],
-      [1840, 1120, 105],
-      [2100, 860, 96],
-      [1740, 900, 120],
-      [2420, 1080, 138],
-      [2160, 1330, 150],
+    carpet: [...st(86, 0), STREET.yaw, 11, 78],
+    /** Show cars around the quilt at the end of the street: [car id, team livery or -1]. */
+    cars: [
+      ['thunderhead', -1],
+      ['magpie', 2],
+      ['rattler', -1],
+      ['sundown', 4],
+      ['wicker', -1],
+      ['homestead', 5],
+      ['prospector', 3],
+      ['krispig', -1],
+      ['tumbleweed', 6],
+      ['biscotto', -1],
     ],
   },
 
