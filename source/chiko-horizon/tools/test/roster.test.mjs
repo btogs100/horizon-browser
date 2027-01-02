@@ -9,6 +9,10 @@ import { PATTERNS, FINISHES, DECALS, factoryLivery } from '../../src/game/liveri
 import { pickRivals, matchSpec } from '../../src/game/race.js';
 import { SURF } from '../../src/world/world.js';
 import { Vehicle, deriveSpec, DT } from '../../src/vehicle/physics.js';
+import { testDrive } from '../../src/game/testdrive.js';
+import { PARTS, partCost } from '../../src/game/economy.js';
+import { Market } from '../../src/game/market.js';
+import { newProfile } from '../../src/game/store.js';
 
 const entry = { cars, people: { rivals: Array.from({ length: 12 }, (_, i) => ({ name: 'R' + i })) } };
 /** The table of contents of a .glb file. */
@@ -97,6 +101,9 @@ test('every grid finds rivals that fit the road and the player', () => {
       }
     }
 });
+test('rivals never get more than the scale can show', () => {
+  for (const c of cars) assert.deepEqual(matchSpec(c, 1015).spec, matchSpec(c, 999).spec, c.id);
+});
 test('every car gets going, corners, stops, and stays on its wheels', () => {
   for (const c of cars) {
     const s = deriveSpec(c);
@@ -117,4 +124,44 @@ test('every car gets going, corners, stops, and stays on its wheels', () => {
       assert.ok(v.speed < 6, `${c.id} stops on surface ${surf}`);
     }
   }
+});
+test('the Bathtub gets its parts for nothing, and one small one is all it needs', () => {
+  const tub = cars.find((c) => c.id === 'bathtub'),
+    all = Object.fromEntries(PARTS.map((p) => [p.id, 3])),
+    plug = { upgrades: { suspension: 1 } },
+    best = testDrive(deriveSpec(tub, plug));
+  assert.deepEqual(
+    cars.filter((c) => c.freeParts || c.maxedBy).map((c) => c.id),
+    ['bathtub'],
+  );
+  for (const c of cars) for (const p of PARTS) for (const n of [1, 2, 3]) assert.equal(partCost(c, p.id, n) === 0, c === tub);
+  // every bar on the plate is full, and no other car beats it in anything, however much was spent on it
+  assert.ok(best.top >= 115 && best.t100 <= 2 && best.stop <= 24 && best.lat >= 1.6 && best.off === 1, JSON.stringify(best));
+  assert.equal(deriveSpec(tub, plug).rating, 999);
+  for (const c of cars) {
+    const q = testDrive(deriveSpec(c, c === tub ? {} : { upgrades: all }));
+    assert.ok(q.top <= best.top && q.t100 >= best.t100 && q.stop >= best.stop && q.lat <= best.lat && q.off <= best.off, c.id);
+  }
+  // the order does not matter, the other parts add nothing, and it still looks like a bathtub
+  assert.deepEqual(deriveSpec(tub, { upgrades: all }), deriveSpec(tub, plug));
+  for (const k of ['mass', 'ride', 'wheelbase', 'track', 'radius', 'width', 'len', 'height', 'cgH', 'travel', 'redline', 'gears'])
+    assert.equal(deriveSpec(tub, plug)[k], deriveSpec(tub)[k], k);
+  // it holds the road at any speed
+  for (const surf of [SURF.asphalt ?? 0, SURF.dirt]) {
+    const v = new Vehicle(deriveSpec(tub, plug), field(surf));
+    v.place(0, 0, 0);
+    for (let t = 0; t < 40; t += DT) {
+      v.step(DT, { throttle: 1, steer: t % 5 > 3.8 ? (t % 10 > 5 ? 1 : -1) : 0 });
+      assert.ok(Number.isFinite(v.x) && v.R[4] > 0.9 && Math.abs(v.beta) < 0.6, `at ${Math.round(v.speed * 3.6)} km/h`);
+    }
+  }
+  // rivals and sellers have not heard of it
+  for (let target = 150; target < 1000; target += 30) assert.ok(!matchSpec(tub, target).up.suspension, String(target));
+  const e = { id: 'big-lap', cars, people: { sellers: ['A', 'B'], notes: ['.'] }, calendar: [], start: { credits: 1, hour: 9 } },
+    p = newProfile(e),
+    M = new Market(e, p, 1.8e12);
+  for (let i = 0; i < 3000; i++) M._spawn(1.8e12);
+  const L = p.market.listings;
+  assert.ok(L.filter((l) => l.id === 'bathtub').length > 30 && L.some((l) => Object.keys(l.up).length));
+  assert.ok(L.every((l) => l.id !== 'bathtub' || !Object.keys(l.up).length));
 });

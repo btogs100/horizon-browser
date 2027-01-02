@@ -12,11 +12,13 @@ const UP = ['tires', 'engine', 'suspension', 'brakes', 'aero', 'weight'];
  * after that comes from race tires, so that an old ice cream van can keep up with a supercar when the story asks for it.
  */
 export function matchSpec(car, target) {
+  target = Math.min(target, 999); // the scale ends there, and nobody is allowed past it while looking for more
   const up = {};
   let s = deriveSpec(car, { upgrades: up });
   for (let st = 1; st <= 3 && s.rating < target - 6; st++)
     for (const k of UP) {
       if (s.rating >= target - 6) break;
+      if (car.maxedBy?.part === k) continue; // rivals do not know about that
       const t = { ...up, [k]: st };
       const n = deriveSpec(car, { upgrades: t });
       if (n.rating > target + 10) continue;
@@ -155,12 +157,7 @@ export class Race {
         Object.assign(q, { key: r.key, color: r.color, far: r.race });
         continue;
       }
-      const { spec } = matchSpec(r.car, r.target);
-      if (this.winter) {
-        // everybody up here knows how to drive in winter
-        spec.winter = 1;
-        spec.grip *= 0.94;
-      }
+      const spec = this._match(r.car, r.target);
       const t = r.look || teamLivery(r.team),
         look = {
           model: r.car.model,
@@ -226,6 +223,16 @@ export class Race {
     this.count = 4.2;
     this.last = 4;
   }
+  /** A rival's car, brought to a rating and ready for the weather. */
+  _match(car, target) {
+    const { spec } = matchSpec(car, target);
+    if (this.winter) {
+      // everybody up here knows how to drive in winter
+      spec.winter = 1;
+      spec.grip *= 0.94;
+    }
+    return spec;
+  }
   /** Champions bring their own cars, brought up to the player's level. */
   _cast(target) {
     return this.o.cast.map((p, i) => {
@@ -250,7 +257,10 @@ export class Race {
   }
   /** Opponents without a car on the road: posted times in a hill climb, or the thing to beat. */
   _field(player, seed) {
-    const best = this.best(player.veh.spec),
+    // a car that is off the scale is measured against an ordinary one with the same Heat, as it is on a grid
+    const own = player.veh.spec,
+      spec = own.maxed ? this._match(pickRivals(this.w.entry, this.c, own.rating, 1, seed)[0].car, own.rating) : own,
+      best = this.best(spec),
       R = rng(seed),
       k = 1.16 - (this.diff.skill - 0.8) * 0.75; // 1.16 on the easiest setting, 1.01 on the hardest
     this.par = best * k;

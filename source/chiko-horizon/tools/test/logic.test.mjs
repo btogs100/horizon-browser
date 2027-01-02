@@ -242,7 +242,8 @@ test('levels', () => {
 test('upgrades raise value and rating', () => {
   for (const c of cars) {
     const up = { engine: 3, tires: 3, suspension: 3, aero: 3, weight: 3, brakes: 3 };
-    assert.ok(carValue(c, { upgrades: up }) > c.price);
+    if (c.freeParts) assert.equal(carValue(c, { upgrades: up }), c.price, 'free parts cannot be turned into money');
+    else assert.ok(carValue(c, { upgrades: up }) > c.price);
     const a = ratingOf(c),
       b = ratingOf(c, { upgrades: up });
     assert.ok(b > a || a === 999, `${c.id} ${a} ${b}`);

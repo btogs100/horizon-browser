@@ -105,6 +105,7 @@ export class Market {
     const car = pool[k];
     const up = {};
     if (this.R() < 0.45) for (const q of PARTS) if (this.R() < 0.4) up[q.id] = 1 + Math.floor(this.R() * this.R() * 3);
+    if (car.freeParts) for (const k in up) delete up[k]; // nobody else has been told that they are free
     const fair = this.fair(car.id, up, now);
     const dur = this._pick([4, 7, 12, 20, 35, 60, 120]) * 6e4;
     const bargain = this.R() < 0.07;

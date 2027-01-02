@@ -128,7 +128,7 @@ A copy of the game that was loaded over `https` can only talk to a server with a
 
 - Drive around freely on an island 7.5 km across, with 96 km of roads and streets, 33 km of off-road trails, a day and night cycle, six kinds of weather, traffic, pedestrians, boats, animals with no road sense, and a chairlift up Pavlova Peak.
 - Enter 64 events of eight types: circuits, sprints, street races, cross-country, deliveries against the clock, hill climbs, six legends, and three races against things that are not cars: a road train called Big Kev, a blimp, and an emu. Three events pay a bonus every day, and the calendar shows the next seven days.
-- Buy, upgrade, tune and paint 30 cars, from a bathtub with an engine to a hypercar called Cassowary, with a work ute, a panel van, an ice cream van and the only Drop Bear there is in between. Upgrades and tuning change the physics, not just a number.
+- Buy, upgrade, tune and paint 30 cars, from a bathtub with an engine to a hypercar called Cassowary, with a work ute, a panel van, an ice cream van and the only Drop Bear there is in between. Upgrades and tuning change the physics, not just a number. Parts for the Bathtub are free, and the smallest of them, a rubber plug under Suspension, puts all five stats at their maximum.
 - Find six hidden cars. People start talking about them once you have a good result in the neighborhood.
 - Trade at the swap meet, a player market simulated on your computer. It has bids, fees, time limits and price history.
 - Spin the chocolate wheel once a day for free, or for in-game credits. The odds are on the screen. Nothing in the game costs real money.

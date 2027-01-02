@@ -64,12 +64,16 @@ const curve = (c, x) => {
   return 0;
 };
 
+/** Some cars only need one small part, and then there is nothing left to improve. Returns that part once it is fitted. */
+export const maxedBy = (car, upgrades) => (car.maxedBy && upgrades?.[car.maxedBy.part] > 0 ? car.maxedBy : null);
+
 /** Turns a car's data sheet (plus upgrades and tuning) into the numbers the simulation runs on. */
 export function deriveSpec(car, mods = {}) {
-  const s = car.phys,
-    u = { engine: 0, tires: 0, suspension: 0, aero: 0, weight: 0, brakes: 0, ...(mods.upgrades || {}) },
+  const part = maxedBy(car, mods.upgrades),
+    s = part ? { ...car.phys, ...part.phys } : car.phys,
+    u = { engine: 0, tires: 0, suspension: 0, aero: 0, weight: 0, brakes: 0, ...(part ? {} : mods.upgrades) },
     t = { ...DEFAULT_TUNE, ...(mods.tune || {}) };
-  const o = { ...s, id: car.id };
+  const o = { ...s, id: car.id, maxed: !!part };
   o.mass = s.mass * (1 - 0.035 * u.weight);
   o.power = s.power * (1 + 0.13 * u.engine + (u.engine === 3 ? 0.05 : 0));
   o.tireStage = u.tires;
@@ -81,7 +85,7 @@ export function deriveSpec(car, mods = {}) {
   o.winter = Math.max(s.winter ?? 0, t.tireType === 'snow' ? 1 : t.tireType === 'rally' ? 0.4 : 0);
   o.freqF = s.freq * lerp(0.82, 1.24, t.stiffF) * (1 + 0.05 * u.suspension);
   o.freqR = s.freq * 1.05 * lerp(0.82, 1.24, t.stiffR) * (1 + 0.05 * u.suspension);
-  o.zeta = 0.46 + 0.04 * u.suspension;
+  o.zeta = (s.zeta ?? 0.46) + 0.04 * u.suspension;
   o.ride = lerp(-0.045, 0.06, t.ride);
   o.cgH = s.cgH + o.ride * 0.8;
   o.arb = s.arb * (1 + 0.12 * u.suspension);
@@ -673,8 +677,9 @@ export class Vehicle {
     fz -= D * rvz;
     const dyn = 0.5 * RHO * vF * Math.abs(vF);
     if (on > 0) {
-      const df = dyn * s.clF,
-        dr = dyn * s.clR;
+      const most = s.pressMax ? s.pressMax * m * GRAV * 0.5 : Infinity, // wings that give way before the springs do
+        df = Math.min(dyn * s.clF, most),
+        dr = Math.min(dyn * s.clR, most);
       addF(-up[0] * df, -up[1] * df, -up[2] * df, fw[0] * q[0].pz, fw[1] * q[0].pz, fw[2] * q[0].pz);
       addF(-up[0] * dr, -up[1] * dr, -up[2] * dr, fw[0] * q[2].pz, fw[1] * q[2].pz, fw[2] * q[2].pz);
     }

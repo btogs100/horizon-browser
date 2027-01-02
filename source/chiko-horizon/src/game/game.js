@@ -9,6 +9,7 @@ import { buildCourse, wintry, TYPES } from './courses.js';
 import { Story } from './story.js';
 import { Driver, racingLine, speedProfile } from './driver.js';
 import { partCost, dealerOffer, payout, levelOf, fmt } from './economy.js';
+import { maxedBy } from '../vehicle/physics.js';
 import { dayCard, dayKey } from './calendar.js';
 import { pickSegment, award, SPIN_COST } from './wheel.js';
 import { AudioSys } from '../audio/audio.js';
@@ -596,11 +597,11 @@ export class Game {
     const r = this.p.cars.find((c) => c.uid === uid),
       c = this.car(r),
       n = (r.upgrades[part] || 0) + 1;
-    if (n > 3) return false;
-    const k = `${part}:${n}`;
-    if (this.p.parts[k] > 0) this.p.parts[k]--;
+    if (n > 3 || maxedBy(c, r.upgrades)) return false;
+    const k = `${part}:${n}`,
+      cost = partCost(c, part, n);
+    if (cost && this.p.parts[k] > 0) this.p.parts[k]--;
     else {
-      const cost = partCost(c, part, n);
       if (this.p.credits < cost) {
         this.ui.toast('Not enough credits', `This part costs ${fmt(cost)}.`, { icon: 'coin', kind: 'bad' });
         this.audio.play('back', { ui: 1 });
@@ -611,6 +612,8 @@ export class Game {
     r.upgrades = { ...r.upgrades, [part]: n };
     this.audio.play('repair', { ui: 1 });
     this.tuned(uid);
+    const top = maxedBy(c, r.upgrades);
+    if (top) this.ui.toast('All stats at maximum', top.done, { icon: 'star', kind: 'good', sec: 6 });
     return true;
   }
   gotCar(rec) {

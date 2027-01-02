@@ -48,6 +48,7 @@ export const PARTS = [
 ];
 export const round = (v, k = 50) => Math.round(v / k) * k;
 export const partCost = (car, part, stage) => {
+  if (car.freeParts) return 0;
   const P = PARTS.find((p) => p.id === part);
   return Math.max([600, 1200, 2400][stage - 1], round(Math.min(car.price, 260000) * P.cost[stage - 1]));
 };

@@ -1,5 +1,6 @@
 // The cars of the Big Lap. Makers, models and shapes are invented. Units: kg, kW, meters, seconds.
 // `model` is a node name inside cars.glb; `phys` feeds vehicle/physics.js; `price` is in credits.
+// `freeParts`: upgrades for this car cost nothing. `maxedBy`: the first stage of this one part turns the car into the `phys` given there.
 // `calm` cars only race against slow ones. `rare` cars are not sold new. `found` names the shed one of them is waiting in, `prize` the event that hands it over.
 const P = (o) => ({
   idle: 850,
@@ -178,6 +179,33 @@ export default [
       freq: 1.4,
       lock: 0.72,
       offroad: 0.86,
+    },
+    {
+      freeParts: true,
+      thanks: 'Parts for the Bathtub are free. The plumber owes Nan a favor.',
+      // ahead of every other car in the game in all five numbers on the plate, even when those are fully upgraded
+      maxedBy: {
+        part: 'suspension',
+        name: 'Rubber plug',
+        note: 'Tiny, and it goes in the drain. That is where all the power went.',
+        rest: 'The plug took care of it.',
+        done: 'It was only missing the plug.',
+        phys: {
+          drive: 'AWD',
+          power: 620,
+          shift: 0.08,
+          v1: 42,
+          cda: 0.25,
+          grip: 1.7,
+          brake: 1.95,
+          clF: 0.9,
+          clR: 0.9,
+          pressMax: 1,
+          freq: 2,
+          zeta: 0.6,
+          offroad: 1,
+        },
+      },
     },
   ),
   car(

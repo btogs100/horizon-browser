@@ -1,7 +1,7 @@
 // Garage: owned cars, the dealership, upgrades, tuning and the paint shop. The car itself stands in the showroom behind this panel.
 import { h, ic, btn, clear, field, range, seg } from './dom.js';
 import { fmt, PARTS, partCost, carValue, dealerOffer, ratingOf } from '../game/economy.js';
-import { DEFAULT_TUNE } from '../vehicle/physics.js';
+import { DEFAULT_TUNE, maxedBy } from '../vehicle/physics.js';
 import { specPlate } from './specs.js';
 import { PATTERNS, DECALS, FINISHES, drawDecal, factoryLivery, paintLivery } from '../game/liveries.js';
 
@@ -320,24 +320,26 @@ export class Garage {
   _upgrades(box) {
     const G = this.g,
       r = this.rec(),
-      c = this.car(r);
+      c = this.car(r),
+      top = maxedBy(c, r.upgrades);
     this.sheet(r);
     box.append(
       h('h3', {}, `${c.maker} ${c.name}`),
       h(
         'p',
         { class: 'muted', style: 'margin-bottom:.4rem' },
-        'Point at a part to see what it changes. Click it to buy the next stage.',
+        `Point at a part to see what it changes. Click it to ${c.freeParts ? 'fit' : 'buy'} the next stage.`,
       ),
       h(
         'div',
         { class: 'items' },
         PARTS.map((q) => {
-          const s = r.upgrades[q.id] || 0,
+          const s = top ? 3 : r.upgrades[q.id] || 0,
             n = s + 1,
-            max = s >= 3;
+            max = s >= 3,
+            own = c.maxedBy?.part === q.id ? c.maxedBy : null; // the small part that makes the others unnecessary
           const cost = max ? 0 : partCost(c, q.id, n),
-            free = !max && this.p.parts[`${q.id}:${n}`] > 0;
+            free = !max && (!cost || this.p.parts[`${q.id}:${n}`] > 0);
           const next = { ...r, upgrades: { ...r.upgrades, [q.id]: n } };
           const see = () => {
               if (!max) this.sheet(r, next);
@@ -374,8 +376,14 @@ export class Garage {
               'div',
               { class: 'grow' },
               h('b', {}, q.name),
-              h('span', { class: 's' }, max ? `${q.stages[3]}. Nothing left to add.` : `Next: ${q.stages[n].toLowerCase()}`),
-              h('span', { class: 's' }, q.note),
+              h(
+                'span',
+                { class: 's' },
+                max
+                  ? `${top ? (own ? own.name + '. ' : '') : q.stages[3] + '. '}Nothing left to add.`
+                  : `Next: ${(own?.name || q.stages[n]).toLowerCase()}`,
+              ),
+              h('span', { class: 's' }, own ? own.note : top ? top.rest : q.note),
             ),
             h(
               'div',
@@ -385,7 +393,11 @@ export class Garage {
                 { class: 'stages', 'aria-label': `Stage ${s} of 3` },
                 [1, 2, 3].map((i) => h('i', { class: i <= s ? 'on' : '' })),
               ),
-              h('div', { class: 'num', style: 'margin-top:.3rem' }, max ? 'Fitted' : free ? 'Free part' : fmt(cost)),
+              h(
+                'div',
+                { class: 'num', style: 'margin-top:.3rem' },
+                max ? 'Fitted' : !cost ? 'Free' : free ? 'Free part' : fmt(cost),
+              ),
             ),
           );
         }),
@@ -393,7 +405,7 @@ export class Garage {
       h(
         'p',
         { class: 'muted', style: 'margin-top:.8rem' },
-        'Prices follow the value of the car. Parts won at the chocolate wheel are used first.',
+        c.thanks || 'Prices follow the value of the car. Parts won at the chocolate wheel are used first.',
       ),
     );
   }

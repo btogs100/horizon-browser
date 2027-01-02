@@ -110,6 +110,8 @@ The calendar picks three events a day from the chapters that are open, always at
 
 A car in `cars.js` points at a node in `cars.glb` with `model`. Its `phys` block holds weight, power, drive, gears, wheelbase, grip and so on. The performance index, the shop bars and the rivals all use the same physics model, so there are no separate display numbers to keep in step.
 
+Two optional fields bend the rules for one car. `freeParts: true` makes all of its upgrades free (they then add nothing to its price, so they cannot be turned into money). `maxedBy` names one part whose first stage replaces numbers of the `phys` block and makes every other upgrade unnecessary. The Yabby Bathtub has both: its plug fills every bar on the plate and changes nothing about how it looks. Rivals and sellers never use it.
+
 - `engine` names a sound in `src/audio/engine-synth.js`: `twin`, `triple`, `four`, `five`, `boxer`, `boxer6`, `six`, `v8`, `v8t` (flat-plane), `v8s` (supercharged), `v10`, `v12`, `diesel` or `ev`.
 - `look` is optional: the finish, stripes or flames the car wears when it is new, for example `look: { pattern: 'flames', c1: '#f5b21c', c2: '#fffdf4' }`. The names are those of the paint shop in `src/game/liveries.js`.
 - `rare: true` keeps a car out of the dealership and out of the hands of rivals. `found` names the hiding place where it waits, `prize` with the id of an event gives it to whoever wins that event for the first time.
