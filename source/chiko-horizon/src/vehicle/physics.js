@@ -365,7 +365,8 @@ export class Vehicle {
       wF = this.wheels[0];
     const surfF = SURFACES[wF.surf];
     const loose = surfF.loose ? 1 : (wF.snow || 0) * 0.8;
-    const peak = lerp(s.slipPeak ?? 0.112, 0.22, loose);
+    const front = s.slipFront ?? s.slipPeak ?? 0.112, // how far the front wheels turn before they bite best
+      peak = lerp(front, Math.max(front, 0.22), loose);
     const yawRate = this.wx * up[0] + this.wy * up[1] + this.wz * up[2];
     const betaF = av > 2 ? Math.atan2(vL + yawRate * wF.pz, Math.max(av, 2)) * Math.sign(vF || 1) : 0;
     const geo = s.lock * (1 - 0.35 * sat(av / 40));
@@ -382,7 +383,9 @@ export class Vehicle {
       blend,
     );
     target = clamp(target + this.pull * hurtS, -s.lock * 1.12, s.lock * 1.12) * (1 - 0.18 * hurtS);
-    const rate = (input.analog ? 7.5 : 4.6) * lerp(1, 0.62, sat(av / 70)) + 7 * sat(Math.abs(betaF) * 3) * assist;
+    // wheels that turn further take a little longer at speed, so that a short tap on a key stays a small correction
+    const keys = 4.6 * (s.slipFront ? lerp(1, 0.7, smooth(30, 80, av)) : 1);
+    const rate = (input.analog ? 7.5 : keys) * lerp(1, 0.62, sat(av / 70)) + 7 * sat(Math.abs(betaF) * 3) * assist;
     this.steer = approach(this.steer, target, rate * dt);
     this.steerIn = inp;
     // --- engine + gearbox
@@ -467,7 +470,8 @@ export class Vehicle {
       ty = 0,
       tz = 0,
       on = 0,
-      skid = 0;
+      skid = 0,
+      loaded = 0;
     const m = s.mass;
     const addF = (Fx, Fy, Fz, rx, ry, rz) => {
       fx += Fx;
@@ -542,6 +546,7 @@ export class Vehicle {
       F = clamp(F, 0, w.load0 * 5.5) * (1 - 0.1 * hurtK);
       w.x = cmp;
       w.fz = F;
+      if (F > 0) loaded++;
       addF(up[0] * F, up[1] * F, up[2] * F, rx, ry, rz);
       // tire frame on the ground plane
       const ack = w.front ? this.steer * (1 + (this.steer > 0 === w.left ? 0.06 : -0.06)) : 0;
@@ -590,6 +595,7 @@ export class Vehicle {
       if (A.tcs > 0 && drive * Math.sign(ratio || 1) > 0) {
         const lim =
           Fm *
+          (1 - (s.turnFirst ?? 0) * sat(Math.abs(inp) * 1.5) * (1 - sat(Math.abs(this.beta) * 3))) *
           lerp(
             1.6,
             w.front
@@ -629,7 +635,8 @@ export class Vehicle {
         latK *=
           1 -
           (((s.split > 0.2 ? 0.34 : 0.46) * A.drift) / 0.6) * 0.8 * this.drifting * Math.max(thr, 0.25) * (1 - this._fast * 0.75);
-      const pk = lerp(s.slipPeak ?? 0.112, 0.22, S.loose ? 1 : g.snow * 0.8);
+      const pk0 = w.front ? front : (s.slipPeak ?? 0.112),
+        pk = lerp(pk0, Math.max(pk0, 0.22), S.loose ? 1 : g.snow * 0.8);
       const alpha = Math.atan2(vs, Math.abs(vl) + 0.9);
       w.alpha = alpha;
       const a = alpha / pk;
@@ -785,7 +792,8 @@ export class Vehicle {
       this.wy *= c;
       this.wz *= c;
     }
-    if (!on) {
+    if (!on || (s.steady && !loaded)) {
+      // a wheel that only brushes the ground does not hold the car up
       this.air += dt;
       const lean = (input.steer || 0) * 0.5;
       this.wy += lean * dt;

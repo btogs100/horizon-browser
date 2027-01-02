@@ -155,6 +155,20 @@ test('the Bathtub gets its parts for nothing, and one small one is all it needs'
       assert.ok(Number.isFinite(v.x) && v.R[4] > 0.9 && Math.abs(v.beta) < 0.6, `at ${Math.round(v.speed * 3.6)} km/h`);
     }
   }
+  // it turns while the accelerator is down, and its front wheels can be seen doing it
+  for (const [kmh, deg, wheels] of [
+    [100, 60, 18],
+    [200, 45, 13],
+  ]) {
+    const v = new Vehicle(deriveSpec(tub, plug), field(SURF.asphalt ?? 0));
+    v.place(0, 0, 0);
+    v.vz = kmh / 3.6;
+    for (const w of v.wheels) w.omega = v.vz / v.spec.radius;
+    for (let t = 0; t < 1.5; t += DT) v.step(DT, { throttle: 1, steer: 1 });
+    const turned = (Math.atan2(v.vx, v.vz) * 180) / Math.PI;
+    assert.ok(turned > deg, `${turned.toFixed(0)} degrees in 1.5 s from ${kmh} km/h`);
+    assert.ok((v.steer * 180) / Math.PI > wheels - 4, `wheels at ${((v.steer * 180) / Math.PI).toFixed(0)} degrees`);
+  }
   // rivals and sellers have not heard of it
   for (let target = 150; target < 1000; target += 30) assert.ok(!matchSpec(tub, target).up.suspension, String(target));
   const e = { id: 'big-lap', cars, people: { sellers: ['A', 'B'], notes: ['.'] }, calendar: [], start: { credits: 1, hour: 9 } },

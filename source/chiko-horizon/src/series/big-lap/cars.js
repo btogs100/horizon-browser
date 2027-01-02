@@ -196,8 +196,12 @@ export default [
           shift: 0.08,
           v1: 42,
           cda: 0.25,
-          grip: 1.7,
-          brake: 1.95,
+          grip: 2.8,
+          brake: 2.6,
+          slipFront: 0.26, // the front wheels turn more than twice as far as on other cars
+          turnFirst: 0.7, // and while they do, the engine takes less of the grip
+          steady: 1,
+          antiRoll: 0.95,
           clF: 0.9,
           clR: 0.9,
           pressMax: 1,
